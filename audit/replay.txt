@@ -1,0 +1,94 @@
+PKI v3  /  Simulasi offline  /  0 pengiriman
+Kontrol positif           ELIGIBLE ASK_OWNER OK
+Pasokan habis             CLOSED HOLD CLOSED
+Otomatisasi dilarang      BLOCK HOLD NO_BOTS
+Khusus pemilik pass       REVIEW HOLD RESTRICTED
+Konflik jaringan          REVIEW HOLD OTHER_NETWORK
+Belum buka                REVIEW HOLD NOT_OPEN
+Harga bukan nol           SKIP HOLD PAID
+Pendaftaran tutup         CLOSED HOLD CLOSED
+Tugas sosial              REVIEW HOLD MANUAL_TASK
+Proyek dikecualikan       SKIP HOLD UNX
+A+B {
+  task: 'READ',
+  strategy: 'rank',
+  id: 'alpha',
+  last: 1798646760000,
+  memory: { n: 6, useful: 6, weight: 0.8 },
+  score: 0.28124999999999994
+} Eksplorasi {
+  task: 'READ',
+  strategy: 'explore',
+  id: 'beta',
+  last: 1798646700000,
+  memory: { n: 0, useful: 0, weight: 0.5 },
+  score: 0.1775
+}
+C { state: 'DELAY', failures: 1, retry: true, due: 1798647420000 }
+D [
+  {
+    area: 'adapter',
+    action: 'review_schema',
+    test: 'fixture_replay',
+    state: 'PENDING_AUDIT'
+  }
+]
+E [["evidence",[]],["eligibility",[]],["risk",[["BLOCK","NO_BOTS"]]]]
+Satu siklus dengan SQLite sementara
+{
+  "tick": 1,
+  "choice": {
+    "task": "READ",
+    "strategy": "rank",
+    "id": "alpha",
+    "last": 1798646760000,
+    "memory": {
+      "n": 6,
+      "useful": 6,
+      "weight": 0.8
+    },
+    "score": 0.28124999999999994
+  },
+  "policy": "ink-rc1",
+  "proposals": [
+    {
+      "area": "adapter",
+      "action": "review_schema",
+      "test": "fixture_replay",
+      "state": "PENDING_AUDIT"
+    }
+  ],
+  "status": "REVIEW",
+  "recovery": {
+    "state": "HEALTHY",
+    "failures": 0,
+    "due": 1798648620000
+  },
+  "decision": {
+    "policy": "ink-rc1",
+    "status": "REVIEW",
+    "reasons": [
+      "RESTRICTED"
+    ],
+    "trace": [
+      [
+        "evidence",
+        []
+      ],
+      [
+        "eligibility",
+        []
+      ],
+      [
+        "risk",
+        [
+          [
+            "REVIEW",
+            "RESTRICTED"
+          ]
+        ]
+      ]
+    ],
+    "action": "REPORT"
+  }
+}

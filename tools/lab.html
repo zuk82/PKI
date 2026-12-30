@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>PKI v3 • Ink | Laboratorium keputusan</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:15px}body{margin:0;background:#f3f4fa;color:#1d263c;font:16px/1.58 system-ui,sans-serif}main,header{width:min(1060px,94%);margin:auto}header{display:flex;align-items:center;justify-content:space-between;padding:20px 4px}header b{font-size:20px;letter-spacing:-.8px}header em{font:700 12px monospace;color:#5543b4}a{color:#5037ae;text-underline-offset:3px}header a{font-size:.9rem}.hero{padding:clamp(20px,4vw,40px);border-radius:22px;color:white;background:radial-gradient(ellipse at 105% -25%,#8464fa 2%,#4735a6 44%,#171b46 95%);position:relative;overflow:hidden}.hero h1{font-size:clamp(28px,4vw,43px);line-height:1.08;margin:14px 0;letter-spacing:-1.2px}.hero p{max-width:62ch;margin:0;color:#efedff}.tag{display:inline-block;font:700 12px monospace;text-transform:uppercase;letter-spacing:1.25px;color:#5744ac}.hero .tag{color:#d9d6ff}.hero::after{content:"";position:absolute;pointer-events:none;right:-180px;bottom:-290px;width:420px;height:420px;border-radius:50%;border:2px solid #ffffff15;box-shadow:0 0 0 38px #ffffff09,0 0 0 76px #ffffff08,0 0 0 114px #ffffff07}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}nav a{color:#42338b;text-decoration:none;padding:8px 14px;border:1px solid #dfdbef;background:white;border-radius:18px;font-weight:650;font-size:.9rem}nav a:hover{background:#ebe7ff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:0 0 18px}.card,details{border:1px solid #dedfec;border-radius:18px;background:white;padding:clamp(17px,2.3vw,26px);min-width:0}h2,h3{line-height:1.23;letter-spacing:-.45px;margin:.4em 0 .75em}h2{font-size:22px}h3{font-size:18px}label{display:block;font-weight:650;font-size:14px;margin-top:12px}select,button{font:inherit;border:1px solid #cacbe0;background:#fafaff;border-radius:10px;padding:10px;color:inherit;width:100%;margin:4px 0}button{background:#4f3faf;color:white;font-weight:650;cursor:pointer;border:none}button:hover{background:#332681}:focus-visible{outline:3px solid #8873ed;outline-offset:2px}input{accent-color:#5541c0;vertical-align:middle}input[type=checkbox]{width:18px;height:18px;margin:0 6px 0 0}.checks{margin:5px 0 18px}.checks label{font-weight:500}.note,small{font-size:14px;color:#526079}#snippet{background:#f5f5fa;border-radius:10px;padding:12px;font-size:14px;overflow-wrap:anywhere}#status{font-size:25px;font-weight:780;display:inline-block;border-radius:10px;padding:4px 12px;background:#fff1d1;color:#7d4b0e;margin:12px 0 4px}#status[data-s=ELIGIBLE]{background:#d8f6ee;color:#126252}#status[data-s=BLOCK]{color:#9f1845;background:#ffe7ee}.trace{border-top:1px solid #e7e7f1;padding:11px 0;font-size:14px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}.trace b{color:#273750}.trace span{text-align:right;overflow-wrap:anywhere}.action{color:#4d3fa7;font-weight:700;font-size:17px}.out{padding:14px;background:#f4f2ff;color:#35277a;border-radius:9px;margin-top:14px}.out p{margin:6px 0}summary{cursor:pointer;font-weight:710;color:#34296f;line-height:1.4}details{margin:10px 0;border-radius:12px;padding:16px 20px}details[open]>summary{padding-bottom:10px;border-bottom:1px solid #e3e2ee}article{overflow-wrap:anywhere}article h2{margin-top:30px}article h3{margin-top:23px}article pre{background:#202449;color:#f8f8ff;padding:15px;border-radius:12px;overflow:auto;font-size:14px}article li{margin:8px 0}article ul,article ol{padding-left:22px}.scroll{overflow-x:auto}table{font-size:14px;border-collapse:collapse;width:100%}td,th{padding:10px;text-align:left;vertical-align:top}th{background:#282552;color:white}tr:nth-child(even){background:#f2f2fb}footer{padding:26px 6px 46px}#sistem{margin-top:22px}#guide{margin-top:36px}
+.compact{display:none}@media(max-width:720px){.compact{display:block;margin:8px 0;font-size:14px;font-weight:700}.grid{grid-template-columns:1fr;gap:10px}nav{gap:5px}nav a{font-size:13px;padding:7px 10px}header{padding:14px 4px}body{font-size:15px}details{padding:14px}table,tbody,tr,td{display:block}thead{display:none}td{padding:5px 9px}td:before{content:attr(data-label);display:block;font-size:11px;font-weight:750;letter-spacing:.4px;text-transform:uppercase;color:#58489c}tr{border:1px solid #ebebf5;padding:6px 0;margin-bottom:7px;border-radius:10px}header b{font-size:18px}}
+@media print{body{background:white}nav,#lab,#sistem,header,footer,.hero{display:none}details{border:none;padding:0}article details>summary{font-size:20px}tr,h3{break-inside:avoid}h3,summary{break-after:avoid}}
+</style></head><body id="top"><header><b>PKI <em>v3 / RC1</em></b><a href="#guide">Baca framework ↓</a></header>
+<main><section class="hero"><span class="tag">INK 57073 &nbsp; / &nbsp; SIMULASI LOKAL</span><h1>Lab keputusan whitelist</h1><p>Uji bagaimana bukti, risiko dan izin memengaruhi keputusan PKI. Semua contoh fiktif. Tidak ada wallet, koneksi akun atau pengiriman.</p></section>
+<nav><a href="#lab">Uji keputusan</a><a href="#sistem">Kemampuan A–E</a><a href="#guide">Dokumen audit</a></nav>
+<noscript>Aktifkan JavaScript untuk simulator. Dokumen framework tersedia di bawah.</noscript>
+<section id="lab" class="grid">
+<div class="card"><span class="tag">01 · Masukan</span><h2>Pilih kasus uji</h2>
+<label for="scenario">Skenario</label><select id="scenario"></select><div id="snippet"></div><a class="compact" href="#outcome" id="quick"></a>
+<label for="mode">Mode yang diuji</label><select id="mode"><option value="OBSERVE">Observer · pantau</option><option value="ASSIST">Assistant · izin sekali</option><option value="AUTO">Autonomous · mandat terbatas</option><option value="STOP">Stop · jeda</option></select>
+<div class="checks">
+<label><input type="checkbox" id="unverified">Kontrak belum diterbitkan</label>
+<label><input type="checkbox" id="stale">Bukti sudah lebih dari 15 menit</label>
+<label><input type="checkbox" id="ai">Pemeriksaan kedua gagal</label>
+<label><input type="checkbox" id="domain">Tujuan berubah ke domain lain</label></div>
+<button id="reset">Kembali ke contoh awal</button></div>
+<div class="card" id="outcome" aria-live="polite"><span class="tag">02 · Hasil pemeriksaan</span><br><span id="status"></span>
+<p id="reason"></p><div id="trace"></div>
+<div class="out"><span class="tag">Langkah berikutnya</span><p class="action" id="action"></p><span id="explain"></span></div>
+<p class="note">Semua fakta di luar variasi uji dianggap sudah diperiksa. Simulasi berhenti sebelum pemeriksaan izin database. Tidak ada pemeriksaan situs nyata.</p></div>
+</section>
+<section id="sistem" class="grid"><div class="card"><span class="tag">A + B · Memori dan strategi</span><h2>Siapa diperiksa dahulu?</h2>
+<p class="note">Dari enam kampanye kanal A, berapa yang kamu nilai berguna? Kanal B belum punya label dan lebih lama tidak diperiksa.</p>
+<label for="votes">Berguna <output id="number"></output> dari 6</label><input id="votes" type="range" min="0" max="6" value="6" style="width:96%">
+<label><input type="checkbox" id="explore">Giliran eksplorasi kelima</label>
+<div class="out" id="priority" aria-live="polite"></div></div>
+<div class="card"><span class="tag">C + D · Pemulihan dan perbaikan</span><h2>Bagaimana jika gagal?</h2>
+<label for="signal">Kejadian simulasi</label><select id="signal"><option value="EMPTY">Baca berhasil, tidak ada kandidat</option><option value="timeout">Timeout pertama saat membaca</option><option value="429">Batas akses pada percobaan kedua</option><option value="PARSER">Struktur halaman berubah tiga kali</option><option value="POST">Hasil pengiriman tidak pasti</option><option value="error">Satu keputusan salah lolos</option></select><div class="out" id="response" aria-live="polite"></div><p class="note">Tidak ada kode yang mengubah dirinya atau menaikkan izin.</p></div></section>
+<article id="guide"><span class="tag">SPESIFIKASI · INK-RC1</span><h2>Framework dan bahan audit</h2>
+@@DOC@@
+</article><footer><a href="#top">Kembali ke atas ↑</a></footer></main>
+<script>
+'use strict';
+@@CORE@@
+const el=id=>document.getElementById(id)
+cases.forEach(([label],i)=>el('scenario').add(new Option(String(i+1).padStart(2,'0')+' · '+label,i)))
+const descriptions={SECRET:'Permintaan rahasia',INJECTION:'Instruksi berisiko',UNX:'Proyek dikecualikan',CLOSED:'Fase sudah ditutup atau habis',PAID:'Terdapat biaya',NO_BOTS:'Otomatisasi dilarang',NOT_OPEN:'Belum dibuka',RESTRICTED:'Hanya untuk pemegang aset',OTHER_NETWORK:'Ada jaringan lain',MANUAL_TASK:'Tugas sosial atau manual',ORIGIN:'Asal tujuan tidak cocok',CHAIN_UNKNOWN:'Kontrak belum terkonfirmasi',STALE:'Bukti kedaluwarsa',SECOND_CHECK:'Pemeriksaan kedua gagal'}
+const actions={STOPPED:['Berhenti','Mode STOP memblokir semua tindakan dalam simulasi ini.'],HOLD:['Tahan tindakan','Tinjau bukti dan perbarui status sebelum melanjutkan.'],REPORT:['Laporkan saja','Mode pantau tidak memberikan izin mengirim.'],ASK_OWNER:['Minta izin pemilik','Izin sekali hanya berlaku untuk satu formulir dan revisi yang sama.'],CHECK_MANDATE:['Periksa mandat','Periksa mandat, kuota, bukti terbaru dan duplikasi sebelum tindakan apa pun.']}
+function update(){
+ const x=scenario(+el('scenario').value)
+ if(el('stale').checked)x.checked-=16*MIN
+ if(el('domain').checked)x.endpoint='https://other.example/apply'
+ if(el('ai').checked)x.reviewSignal='failed'
+ if(el('unverified').checked)x.contractState='unpublished'
+ el('snippet').textContent=x.text
+ const d=route(x,NOW,el('mode').value)
+ el('quick').textContent='Lihat alasan • '+d.status+' ↓';el('status').textContent=d.status;el('status').dataset.s=d.status
+ el('reason').textContent=d.reasons.length?d.reasons.map(c=>descriptions[c]||c).join(' · '):'Fakta contoh memenuhi syarat. Izin pengiriman tetap diperiksa terpisah.'
+ el('trace').replaceChildren()
+ for(const [key,reasons] of d.trace){
+  const row=document.createElement('div'),b=document.createElement('b'),txt=document.createElement('span')
+  b.textContent={evidence:'Bukti',eligibility:'Kelayakan',risk:'Risiko'}[key]
+  txt.textContent=reasons.map(r=>r[1]).join(' • ')||'Tidak ada veto'
+  row.append(b,txt);row.className='trace';el('trace').append(row)
+ }
+ const [act,exp]=actions[d.action];el('action').textContent=act;el('explain').textContent=exp
+ const v=+el('votes').value,explore=el('explore').checked
+ el('number').value=v
+ const history=Array.from({length:6},(_,i)=>({time:NOW,actor:'owner',campaign:'case'+i,source:'A',label:i<v?'useful':'irrelevant'}))
+ const result=plan({sources:['A','B'].map((id,i)=>({id,enabled:true,due:NOW,failures:0,last:NOW-(i+1)*MIN})),history,now:NOW,tick:explore?5:1,paused:false,budget:{read:0}})
+ el('priority').textContent='Pilihan simulasi terpisah • kanal '+result.id+'. Bobot A '+learn(history,'A',NOW).weight.toFixed(2)+', B 0.50. '+(explore?'Eksplorasi memilih sumber terlama.':'Urutan mengikuti bobot dan waktu terakhir dibaca.')
+ const e=el('signal').value
+ const r=recover({operation:e==='POST'?'POST':'READ',signal:e,failures:e==='429'?1:0},NOW)
+ const p=propose({parserErrors:e==='PARSER'?3:0,falseEligible:e==='error'?1:0})
+ el('response').textContent=(e==='error'?'Tahan pengiriman dan tinjau insiden.':({HEALTHY:'Sumber sehat. Periksa lagi setelah 30 menit.',DELAY:'Tunda baca '+((r.due-NOW)/MIN)+' menit.',QUARANTINE:'Karantina sumber. Beri tahu pemilik.',RECONCILE:'Periksa tanda terima. Jangan kirim ulang.'}[r.state]))+(p.length?' Usulan menunggu audit • '+(e==='PARSER'?'periksa skema adaptor.':'periksa aturan dan tambah tes.'):'')
+}
+document.querySelectorAll('input,select').forEach(ctrl=>ctrl.addEventListener('input',update))
+el('reset').onclick=()=>{document.querySelectorAll('#lab input').forEach(a=>a.checked=false);el('mode').selectedIndex=0;el('scenario').selectedIndex=0;update()}
+window.addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(a=>a.open=true))
+update()
+</script></body></html>
