@@ -23,5 +23,8 @@ for node in doc.contents:
 out.append('</details>')
 js='\n'.join(Path('src/'+name+'.mjs').read_text() for name in ['policy','fixtures','agents'])
 js=re.sub(r'^import .*?;\s*|^export ', '', js, flags=re.M)
+parts = [Path(p).read_text() for p in ('src/forms.mjs','src/assessment.mjs','tests/rc2-data.mjs')]
+extra = re.sub(r'^import .*?;\s*|^export ', '', '\n'.join(parts), flags=re.M)
+js += '\nconst rc2=(()=>{ const now=NOW;\n'+extra+'\n return {assess,snapshot};})();'
 assert '</script' not in js.lower()
 Path('Lab-PKI-v3.html').write_text(Path('tools/lab.html').read_text().replace('@@CORE@@',js).replace('@@DOC@@','\n'.join(out)))

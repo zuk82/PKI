@@ -49,7 +49,7 @@ Satu siklus dengan SQLite sementara
     },
     "score": 0.28124999999999994
   },
-  "policy": "ink-rc1",
+  "policy": "ink-rc2",
   "proposals": [
     {
       "area": "adapter",
@@ -65,7 +65,7 @@ Satu siklus dengan SQLite sementara
     "due": 1798648620000
   },
   "decision": {
-    "policy": "ink-rc1",
+    "policy": "ink-rc2",
     "status": "REVIEW",
     "reasons": [
       "RESTRICTED"

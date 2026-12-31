@@ -4,12 +4,10 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { cases } from '../src/fixtures.mjs';
 const load = createRequire(import.meta.url);
-const p = load(
-  load.resolve('puppeteer-core', { paths: [process.cwd(), process.cwd() + '/../cloud'] }),
-);
+const p = load(load.resolve('puppeteer-core', { paths: [process.cwd(), process.cwd() + '/../cloud'] }));
 const b = await p.launch({
   executablePath: process.env.CHROMIUM || '/usr/bin/chromium',
-  args: ['--no-sandbox'],
+  args: ['--disable-background-networking'],
 });
 try {
   const tab = await b.newPage();
@@ -36,6 +34,14 @@ try {
   assert.equal(await txt('#status'), 'BLOCK');
   await tab.click('#reset');
   assert.equal(await txt('#status'), 'ELIGIBLE');
+  assert.equal(await txt('#a1state'), 'REVIEW');
+  await tab.click('#proof');
+  await tab.select('#permit', 'ALLOW');
+  assert.equal(await txt('#a1state'), 'READY_OFFLINE');
+  await tab.click('#changed');
+  assert.equal(await txt('#a1state'), 'REVIEW');
+  await tab.select('#permit', 'DENY');
+  assert.equal(await txt('#a1state'), 'BLOCK');
   await tab.click('#explore');
   assert.match(await txt('#priority'), /kanal B/);
   await tab.select('#signal', 'POST');
@@ -50,7 +56,7 @@ try {
   await tab.screenshot({ path: '/tmp/v3-web.png' });
   assert.deepEqual(errors, []);
   console.log(
-    'HTML offline PASS | 10 cases | 11 chapters | 320,390,1280 px | mode, endpoint, reset, exploration, uncertain | no external request',
+    'HTML offline PASS | 10 cases + A1 | 11 chapters | 320,390,1280 px | mode, endpoint, reset, exploration, uncertain | no external request',
   );
 } finally {
   await b.close();

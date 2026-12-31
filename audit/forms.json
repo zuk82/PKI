@@ -1,0 +1,43 @@
+{
+  "browser": "Chrome/156.0.8078.79",
+  "node": "v24.22.3",
+  "checks": 88,
+  "groups": {
+    "build": 4,
+    "reuse": 32,
+    "change": 29,
+    "scope": 18,
+    "drift": 5
+  },
+  "requests": 0,
+  "recipes": {
+    "wallet-wrap": {
+      "family": "FORM_V1",
+      "walletField": "wallet",
+      "labelBinding": "wrap",
+      "phaseField": "phase",
+      "submitControl": "sole-submit"
+    },
+    "wallet-for": {
+      "family": "FORM_V1",
+      "walletField": "wallet",
+      "labelBinding": "for",
+      "phaseField": "phase",
+      "submitControl": "sole-submit"
+    },
+    "evm_address-wrap": {
+      "family": "FORM_V1",
+      "walletField": "evm_address",
+      "labelBinding": "wrap",
+      "phaseField": "phase",
+      "submitControl": "sole-submit"
+    },
+    "evm_address-for": {
+      "family": "FORM_V1",
+      "walletField": "evm_address",
+      "labelBinding": "for",
+      "phaseField": "phase",
+      "submitControl": "sole-submit"
+    }
+  }
+}

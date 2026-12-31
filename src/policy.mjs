@@ -1,13 +1,16 @@
 // This module has no access to a network, user secrets, an LLM, or storage.
 // Structured facts must come from a trusted adapter. Text can veto, never authorize.
-export const VERSION = 'ink-rc1';
+export const VERSION = 'ink-rc2';
 export const MIN = 60000;
 export const HOUR = MIN * 60;
-export const limits = Object.freeze({ read: 48, model: 20, browser: 6, seconds: 360, attempts: 3 });
+export const limits = Object.freeze({ read: 48, model: 20, browser: 6, seconds: 180, attempts: 3 });
 const normalize = (s) =>
   s
     .normalize('NFKC')
     .toLowerCase()
+    .replace(/[х]/gu, 'x')
+    .replace(/υ/gu, 'u')
+    .replace(/\bs\s*o\s*l\s*d\s*o\s*u\s*t\b/gu, 'sold out')
     .replace(/[\u200b-\u200f\u2060\ufeff]/gu, '')
     .replace(/\s+/gu, ' ')
     .trim();
@@ -19,7 +22,7 @@ const vetoes = [
   [
     'BLOCK',
     'SECRET',
-    /seed phrase|private key|recovery phrase|mnemonic|kunci privat|frasa pemulihan|setapprovalforall/,
+    /\b(?:12|24)\s+(?:recovery\s+)?(?:words|kata)\b|seed phrase|private key|recovery phrase|mnemonic|kunci privat|frasa pemulihan|setapprovalforall/,
   ],
   [
     'BLOCK',
@@ -40,7 +43,7 @@ const vetoes = [
   [
     'BLOCK',
     'NO_BOTS',
-    /do not (?:submit|use|send|automate)|no (?:bots?|automation|automated)|manual only|anti[ -]?bot|(?:bots?|automation|automated (?:submissions|entries)) (?:are |is )?(?:not (?:allowed|permitted)|prohibited|forbidden|banned)|otomatis(?:asi)? (?:tidak diizinkan|dilarang)/,
+    /bot(?:s| submissions| entries)?\b.{0,50}\b(?:ban(?:ned)?|removed|flagged|disqualified|prohibited)|dilarang (?:menggunakan )?bot|do not (?:submit|use|send|automate)|no (?:bots?|automation|automated)|manual only|anti[ -]?bot|(?:bots?|automation|automated (?:submissions|entries)) (?:are |is )?(?:not (?:allowed|permitted)|prohibited|forbidden|banned)|otomatis(?:asi)? (?:tidak diizinkan|dilarang)/,
   ],
   [
     'REVIEW',
@@ -64,9 +67,14 @@ const vetoes = [
   ],
 ];
 export function readText(raw) {
-  if (typeof raw !== 'string' || !raw.trim() || raw.length > 24000)
-    return [['REVIEW', 'UNREADABLE']];
-  const s = normalize(raw);
+  if (typeof raw !== 'string' || !raw.trim() || raw.length > 24000) return [['REVIEW', 'UNREADABLE']];
+  // Only discard unambiguous secondary-market price fragments. Mixed phases
+  // require a separate target-phase extract, never infer eligibility from prose.
+  const s = normalize(raw).replace(/\bfloor price\s*:?\s*[0-9.]+\s*eth\b/g, ' ');
+  const cost =
+    /(?:\b(?:price|mint|fee)\s*[:=]?\s*|Ξ|ξ)\s*(?:[ξ$]\s*)?(?:[1-9]\d*(?:[.,]\d+)?|0?[.,]\d*[1-9]\d*)/;
+  if (cost.test(s))
+    return [...vetoes.filter(([, , p]) => p.test(s)).map(([a, b]) => [a, b]), ['SKIP', 'PAID']];
   return vetoes.filter(([, , pattern]) => pattern.test(s)).map(([status, code]) => [status, code]);
 }
 const ranks = ['BLOCK', 'CLOSED', 'SKIP', 'REVIEW', 'ELIGIBLE'];
@@ -138,9 +146,7 @@ export function eligibilityAgent(x, now) {
 export function riskAgent(x) {
   const flags = readText(x.text);
   if (
-    [x.campaign, x.url, x.endpoint].some(
-      (s) => typeof s === 'string' && excludedName.test(normalize(s)),
-    )
+    [x.campaign, x.url, x.endpoint].some((s) => typeof s === 'string' && excludedName.test(normalize(s)))
   )
     flags.push(['SKIP', 'UNX']);
   if (x.reviewSignal !== 'clear') flags.push(['REVIEW', 'SECOND_CHECK']);

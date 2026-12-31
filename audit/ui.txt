@@ -1,1 +1,1 @@
-HTML offline PASS | 10 cases | 11 chapters | 320,390,1280 px | mode, endpoint, reset, exploration, uncertain | no external request
+HTML offline PASS | 10 cases + A1 | 11 chapters | 320,390,1280 px | mode, endpoint, reset, exploration, uncertain | no external request

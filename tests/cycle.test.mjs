@@ -43,7 +43,7 @@ test('Cycle fails closed when source and input disagree', async (t) => {
 test('Atomic budget and stale epoch', async (t) => {
   const db = memory();
   t.after(() => db.close());
-  for (const [kind, max] of Object.entries({ read: 48, browser: 6, seconds: 360, model: 20 })) {
+  for (const [kind, max] of Object.entries({ read: 48, browser: 6, seconds: 180, model: 20 })) {
     assert.ok(await reserve(db, kind, max, now, 1));
     assert.equal(await reserve(db, kind, 1, now, 1), false);
     assert.equal(await reserve(db, kind, 1, now + 86400000, 0), false);

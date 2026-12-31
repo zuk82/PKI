@@ -50,7 +50,12 @@ export async function dryCycle(db, { now, tick, sources, history, fixtures, metr
       const valid = f?.signal === 'OK' && f.page?.source === choice.id;
       const signal = valid ? 'OK' : !f || f.signal === 'OK' ? 'PARSER' : f.signal;
       log.recovery = recover(
-        { operation: 'READ', signal, failures: sources.find((x) => x.id === choice.id).failures },
+        {
+          operation: 'READ',
+          signal,
+          retryAfter: f?.retryAfter ?? 0,
+          failures: sources.find((x) => x.id === choice.id).failures,
+        },
         now,
       );
       if (valid) log.decision = route(f.page, now, c.mode);
@@ -74,6 +79,19 @@ export async function dryCycle(db, { now, tick, sources, history, fixtures, metr
         ref,
       ),
   ];
+  if (log.recovery) {
+    const r = log.recovery;
+    writes.push(
+      db
+        .prepare(
+          `INSERT INTO v3_sources(id,kind,root_id,health,fail_streak,enabled,last_seen,next_due)
+      VALUES(?, 'fixture',?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+      health=excluded.health,fail_streak=excluded.fail_streak,last_seen=excluded.last_seen,
+      next_due=excluded.next_due,enabled=excluded.enabled WHERE kind='fixture'`,
+        )
+        .bind(choice.id, choice.id, r.state, r.failures ?? 3, r.alert ? 0 : 1, now, r.due ?? now),
+    );
+  }
   for (const [i, p] of log.proposals.entries())
     writes.push(
       db

@@ -8,6 +8,7 @@ export function memory() {
   db.exec("UPDATE v3_control SET owner_ref='owner',wallet_ref='wallet1'");
   const prepare = (s, bindings = []) => ({
     bind: (...args) => prepare(s, args),
+    all: () => ({ results: db.prepare(s).all(...bindings) }),
     first: () => db.prepare(s).get(...bindings),
     run: () => ({ meta: db.prepare(s).run(...bindings) }),
   });

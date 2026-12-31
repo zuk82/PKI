@@ -1,6 +1,6 @@
 {
   "name": "pki-ink-framework",
-  "version": "3.0.0-rc.1",
+  "version": "3.0.0-rc.2",
   "type": "module",
   "private": true,
   "engines": {
@@ -8,6 +8,12 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "demo": "node demo.mjs"
+    "demo": "node demo.mjs",
+    "emulator": "node tools/check-d1.mjs && node tools/check-worker.mjs",
+    "browser": "node tools/check-forms.mjs && node tools/check-ui.mjs"
+  },
+  "devDependencies": {
+    "miniflare": "5.20261217.1",
+    "puppeteer-core": "26.3.0"
   }
 }
