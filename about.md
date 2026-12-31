@@ -17,3 +17,7 @@
 | [checkpoint · riwayat](https://github.com/zuk82/PKI/commits/checkpoint/) | Catatan lintas sesi dan keputusan |
 
 Kode dan log bawaan yang diwarisi cabang ini mengikuti kandidat. Log RC2 bukan bukti pengujian R1. Jangan menggabungkan cabang dokumentasi ini ke cabang rilis.
+
+## Eksperimen otonomi terpisah
+
+[D01 · MUSE Daily](records/D01.md) tersedia di cabang muse-daily untuk audit. Fokus pada satu tugas harian dan pemulihan. Tidak mengubah keputusan rilis NFT.
