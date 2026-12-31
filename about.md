@@ -20,4 +20,8 @@ Kode dan log bawaan yang diwarisi cabang ini mengikuti kandidat. Log RC2 bukan b
 
 ## Eksperimen otonomi terpisah
 
-[D01 · MUSE Daily](records/D01.md) tersedia di cabang muse-daily untuk audit. Fokus pada satu tugas harian dan pemulihan. Tidak mengubah keputusan rilis NFT.
+**MUSE Daily · D05 lulus lokal. D06 BLOCK.** MODE tetap OFF dan cron persiapan kosong. R1 tidak berubah.
+
+[Implementasi D01](records/D01.md) → [Audit D02](records/D02.md) → [Rekonsiliasi D03](records/D03.md) → [Perbaikan D04](records/D04.md) → [Kesiapan dan hambatan D05](records/D05.md).
+
+[Kode dan bukti pada muse-daily](https://github.com/zuk82/PKI/tree/f9391b31015182febc43cc9a1be33537fa4014c9). Lanjutkan verifikasi operator dan akun sebelum keputusan aktivasi.
