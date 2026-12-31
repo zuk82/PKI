@@ -9,7 +9,8 @@ let mf,env,ms,points=0,posts=0,reads=0,fault='';
 const start=Date.parse('2027-01-01T04:10:00Z');
 async function boot(){
   mf=new Miniflare(convertV4MiniflareOptions({
-    modules:[{type:'ESModule',path:'daily/worker.mjs'}],
+    modules:[{type:'ESModule',path:'daily/worker.mjs',
+      contents:'Date.now=()=>'+start+';\n'+readFileSync('daily/worker.mjs','utf8')}],
     compatibilityDate:'2026-10-01',d1Databases:['DB'],resourcePersistencePath:dir,
     bindings:{MODE:'PUBLIC'},
     outboundService(req){
@@ -47,7 +48,7 @@ async function reset(mode){
 try{
   await boot();
   assert.equal((await mf.dispatchFetch('https://example.org')).status,404);
-  assert.equal((await (await mf.getWorker()).scheduled({scheduledTime:new Date()})).outcome,'ok');
+  assert.equal((await (await mf.getWorker()).scheduled({scheduledTime:new Date(start)})).outcome,'ok');
   assert.equal(reads,1);
   assert.equal(await run({}),'OFF');
   for(let i=0;i<7;i++){
@@ -57,7 +58,7 @@ try{
     assert.equal(posts,i+1);
     assert.equal(await tick(),'DONE');
   }
-  const ledger=await report(env.DB);
+  const ledger=await report(env.DB,()=>ms);
   assert.equal(ledger.matchedPoints,14);
   assert.equal(ledger.received,null);
   console.log('SYNTHETIC',posts,ledger.matchedPoints);
@@ -65,7 +66,7 @@ try{
   await reset('lost');assert.equal(await tick(),'DEFERRED');
   ms+=3600000;assert.equal(await tick(),'REVIEW');
   ms+=86400000;assert.equal(await tick(),'REVIEW');assert.equal(posts,1);
-  assert.equal((await report(env.DB)).matchedPoints,0);
+  assert.equal((await report(env.DB,()=>ms)).matchedPoints,0);
   await reset('after');assert.equal(await tick(),'DEFERRED');
   fault='';ms+=3600000;assert.equal(await tick(),'MATCH');assert.equal(posts,1);
   await reset('drift');assert.equal(await tick(),'REVIEW');

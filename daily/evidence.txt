@@ -1,0 +1,90 @@
+MUSE Daily D04 | Dev Lead | local only
+Node v24.22.3 | Miniflare 5.20261217.1 | synthetic HTTP | persistent local D1
+HEAD = origin/muse-daily = 01776511c11f2c86a3df03a0058db697fb773c62
+[sha256sum -c daily/SHA256SUMS before edits]
+daily/about.md: OK
+daily/check.mjs: OK
+daily/local.mjs: OK
+daily/local.test.mjs: OK
+daily/schema.sql: OK
+daily/worker.mjs: OK
+daily/wrangler.jsonc: OK
+
+[Historical root manifest, unchanged since checkout, 38/40 verified]
+sql/schema.sql
+  RC2 ae5c1115f9a8079169d4bba0406a987c7d0a413a821004acc5ac08ae3c7414c2
+  Git 18426dc3cf6245c3ce88b627ae98550c4f25491f902a3c4c1c2faa42e33f4e9f
+src/ledger.mjs
+  RC2 011773e4f3498f6691f125be55d1ee9a63bc49ae0ec4d5e776a0db0bded96d8b
+  Git af84b8fc2fd6ffe7c13d3901b780461bac98b722b65c8557c52fe99c9ebdedb0
+
+[Baseline | existing tests]
+PASS local
+SYNTHETIC 7 14
+PASS daily
+tests/*.test.mjs  tests 140  pass 140  fail 0  cancelled 0  skipped 0  todo 0
+
+[Baseline | regression.test.mjs | expected failures]
+EVIDENCE P1.1 [{"owner":12,"other":13,"gets":2,"writes":1,"decision":"MATCH","follower":"REVIEW","saved":"REVIEW","points":0,"next":"REVIEW","newPosts":0},{"owner":13,"other":12,"gets":2,"writes":1,"decision":"REVIEW","follower":"MATCH","saved":"MATCH","points":2,"next":"MATCH","newPosts":1},{"owner":12,"other":12,"gets":2,"writes":1,"decision":"MATCH","follower":"MATCH","saved":"MATCH","points":2,"next":"MATCH","newPosts":1},{"owner":13,"other":13,"gets":2,"writes":1,"decision":"REVIEW","follower":"REVIEW","saved":"REVIEW","points":0,"next":"REVIEW","newPosts":0}]
+FAIL P1.1 ACK competing balances and identical results
+EVIDENCE P1.2 [{"status":401,"result":"ERROR","again":["MATCH","BUSY"],"newIO":["GET","GET","POST","GET"]},{"status":403,"result":"ERROR","again":["MATCH","BUSY"],"newIO":["GET","GET","POST","GET"]},{"status":429,"result":"ERROR","again":["MATCH","BUSY"],"newIO":["GET","GET","POST","GET"]}]
+FAIL P1.2 pause write lost before commit, restart and parallel triggers
+EVIDENCE P2.1 [{"result":"OFF","bound":false,"io":0,"valid":"MATCH"},{"result":"DEFERRED","bound":true,"io":1,"valid":"PAUSED"},{"result":"DEFERRED","bound":true,"io":1,"valid":"PAUSED"},{"result":"DEFERRED","bound":true,"io":1,"valid":"PAUSED"}]
+EVIDENCE P2.2 {"io":[1,1,0,0,1]}
+FAIL P2.1 invalid key cannot bind identity or send
+FAIL P2.2 CLI defaults offline, explicit public probe, OFF
+EVIDENCE P2.3 [{"status":429,"pause":null,"expected":3600000},{"status":503,"pause":null,"expected":3600000},{"status":503,"pause":7200000,"expected":7200000},{"status":429,"pause":86400000,"expected":86400000},{"status":503,"pause":null,"expected":null},{"status":429,"pause":null,"expected":null},{"status":401,"pause":null,"expected":null},{"status":403,"pause":null,"expected":null}]
+FAIL P2.3 valid Retry-After floor and longer delays, malformed values, auth
+EVIDENCE P2.4 {"utcMinutes":[250,310,370,430],"cases":[{"latency":1,"result":"PAUSED","io":["GET"]},{"latency":8000,"result":"PAUSED","io":["GET"]}]}
+FAIL P2.4 second cron recovers slow 503 and simulated 8s timeout
+EVIDENCE P2.5 {"states":["MATCH","MATCH","MATCH","MATCH"],"points":9}
+FAIL P2.5 seven UTC dates, actual rows, missed and future days, consistent MATCH only
+EVIDENCE NORMAL {"stats":{"triggers":28,"gets":14,"posts":7,"dates":7,"matches":7,"points":14},"load":{"calls":147,"statements":147,"rows_read":261,"rows_written":29},"report":{"calls":1,"statements":1,"rows_read":7,"rows_written":0}}
+PASS normal cron budget over seven days, restart, OFF, day 8
+tests 8  pass 1  fail 7  cancelled 0  skipped 0  todo 0
+
+[D04 | existing tests]
+PASS local
+SYNTHETIC 7 14
+PASS daily
+tests/*.test.mjs  tests 140  pass 140  fail 0  cancelled 0  skipped 0  todo 0
+
+[D04 | faults.test.mjs + regression.test.mjs + scheduled.test.mjs]
+EVIDENCE BLOCK ok cells=9 newGET=0 newPOST=0 during ban
+PASS P1.2 401/403/429 x PRIOR/POST/ACK, pause ok
+EVIDENCE BLOCK before cells=9 newGET=0 newPOST=0 during ban
+PASS P1.2 401/403/429 x PRIOR/POST/ACK, pause before
+EVIDENCE BLOCK rollback cells=9 newGET=0 newPOST=0 during ban
+PASS P1.2 401/403/429 x PRIOR/POST/ACK, pause rollback
+EVIDENCE BLOCK after cells=9 newGET=0 newPOST=0 during ban
+PASS P1.2 401/403/429 x PRIOR/POST/ACK, pause after
+PASS P1.2 marker write failure or lost receipt never sends the guarded HTTP request
+PASS ACK save and balance save, pre-commit, rollback, lost receipt and zero meta.changes
+EVIDENCE ACK 12 13 REVIEW points=0 newPOST=0
+EVIDENCE ACK 13 12 REVIEW points=0 newPOST=0
+EVIDENCE ACK 12 12 MATCH points=2 newPOST=0
+EVIDENCE ACK 13 13 REVIEW points=0 newPOST=0
+PASS P1.1 pre-existing competing observation 12→13, 13→12, 12→12, 13→13
+PASS a stale trigger cannot acquire after another trigger saves a pause or resolves ACK
+PASS Retry-After HTTP-date, invalid and out-of-range inputs
+PASS lost POST, lost GET after ACK, duplicate triggers, STOP during I/O, stale owner
+PASS UTC boundaries, skipped dates, report at start and end, legacy claim
+EVIDENCE P1.1 [{"owner":12,"other":13,"gets":1,"writes":1,"decision":"MATCH","follower":"HELD","saved":"MATCH","points":2,"next":"MATCH","newPosts":1},{"owner":13,"other":12,"gets":1,"writes":1,"decision":"REVIEW","follower":"HELD","saved":"REVIEW","points":0,"next":"REVIEW","newPosts":0},{"owner":12,"other":12,"gets":1,"writes":1,"decision":"MATCH","follower":"HELD","saved":"MATCH","points":2,"next":"MATCH","newPosts":1},{"owner":13,"other":13,"gets":1,"writes":1,"decision":"REVIEW","follower":"HELD","saved":"REVIEW","points":0,"next":"REVIEW","newPosts":0}]
+PASS P1.1 ACK competing balances and identical results
+EVIDENCE P1.2 [{"status":401,"result":"HELD","again":["HELD","HELD"],"newIO":[]},{"status":403,"result":"HELD","again":["HELD","HELD"],"newIO":[]},{"status":429,"result":"HELD","again":["HELD","HELD"],"newIO":[]}]
+PASS P1.2 pause write lost before commit, restart and parallel triggers
+EVIDENCE P2.1 [{"result":"OFF","bound":false,"io":0,"valid":"MATCH"},{"result":"OFF","bound":false,"io":0,"valid":"MATCH"},{"result":"OFF","bound":false,"io":0,"valid":"MATCH"},{"result":"OFF","bound":false,"io":0,"valid":"MATCH"}]
+EVIDENCE P2.2 {"io":[0,0,0,0,1]}
+PASS P2.1 invalid key cannot bind identity or send
+PASS P2.2 CLI defaults offline, explicit public probe, OFF
+EVIDENCE P2.3 [{"status":429,"pause":3600000,"expected":3600000},{"status":503,"pause":3600000,"expected":3600000},{"status":503,"pause":7200000,"expected":7200000},{"status":429,"pause":86400000,"expected":86400000},{"status":503,"pause":null,"expected":null},{"status":429,"pause":null,"expected":null},{"status":401,"pause":null,"expected":null},{"status":403,"pause":null,"expected":null}]
+PASS P2.3 valid Retry-After floor and longer delays, malformed values, auth
+EVIDENCE P2.4 {"utcMinutes":[250,330,370,430],"cases":[{"latency":1,"result":"MATCH","io":["GET","GET","POST","GET"]},{"latency":8000,"result":"MATCH","io":["GET","GET","POST","GET"]}]}
+PASS P2.4 second cron recovers slow 503 and simulated 8s timeout
+EVIDENCE P2.5 {"states":["MATCH","MATCH","NO_RECORD","TODAY","MATCH","FUTURE","FUTURE"],"points":2}
+PASS P2.5 seven UTC dates, actual rows, missed and future days, consistent MATCH only
+EVIDENCE NORMAL {"stats":{"triggers":28,"gets":14,"posts":7,"dates":7,"matches":7,"points":14},"load":{"calls":168,"statements":203,"rows_read":563,"rows_written":64},"report":{"calls":2,"statements":2,"rows_read":8,"rows_written":0}}
+PASS normal cron budget over seven days, restart, OFF, day 8
+EVIDENCE WORKER OFF=0 triggers=28 GET=14 POST=7 MATCH=7 points=14 day8=0
+PASS workerd scheduled: OFF, 28 triggers, no duplicate UTC POST, day 8
+tests 20  pass 20  fail 0  cancelled 0  skipped 0  todo 0
