@@ -157,3 +157,58 @@ END;
 CREATE INDEX IF NOT EXISTS r2_running ON r2_slots(result,started);
 CREATE INDEX IF NOT EXISTS r2_feedback_time ON v3_feedback(observed DESC);
 CREATE INDEX IF NOT EXISTS r2_lead_time ON r2_leads(observed DESC);
+
+-- R1. Apply as one batch on a separate copy. Keep RC2 inbox/hold triggers
+-- intact. Read evidence from both the inbox and the supplement below.
+CREATE TABLE IF NOT EXISTS r3_evidence (
+ source TEXT, campaign TEXT, phase TEXT, rev INTEGER, digest TEXT,
+ kind TEXT NOT NULL, blocked INTEGER NOT NULL CHECK(blocked IN (0,1)), seen INTEGER NOT NULL,
+ PRIMARY KEY(source,campaign,phase,rev,digest)
+) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS r3_reasons (
+ source TEXT, campaign TEXT, phase TEXT,
+ reason TEXT CHECK(reason IN ('BLOCK','CANCEL','CLOSED','CONFLICT')), at INTEGER NOT NULL,
+ PRIMARY KEY(source,campaign,phase,reason)
+) WITHOUT ROWID;
+-- Keep the original hold time and owner. Otherwise use a fixed priority,
+-- including correction of the legacy OPEN/UPDATE label for a local veto.
+CREATE TRIGGER IF NOT EXISTS r3_freeze AFTER INSERT ON r3_reasons
+BEGIN
+ INSERT INTO r2_hold VALUES(NEW.source,NEW.campaign,NEW.phase,NEW.reason,NEW.at)
+ ON CONFLICT(source,campaign,phase) DO UPDATE SET reason=excluded.reason
+ WHERE r2_hold.reason NOT IN ('OWNER','CONFLICT')
+ AND (excluded.reason='CONFLICT' OR excluded.reason='BLOCK'
+      OR (excluded.reason='CANCEL' AND r2_hold.reason='CLOSED'));
+END;
+CREATE TRIGGER IF NOT EXISTS r3_collect AFTER INSERT ON r3_evidence
+BEGIN
+ INSERT INTO r3_reasons
+ SELECT NEW.source,NEW.campaign,NEW.phase,NEW.kind,NEW.seen WHERE NEW.kind IN ('CANCEL','CLOSED')
+ UNION ALL SELECT NEW.source,NEW.campaign,NEW.phase,'BLOCK',NEW.seen WHERE NEW.blocked=1
+ UNION ALL SELECT NEW.source,NEW.campaign,NEW.phase,'CONFLICT',NEW.seen
+ WHERE EXISTS(SELECT 1 FROM r3_evidence WHERE source=NEW.source AND campaign=NEW.campaign
+ AND phase=NEW.phase AND rev=NEW.rev AND digest<>NEW.digest)
+ OR EXISTS(SELECT 1 FROM r2_inbox WHERE source=NEW.source AND campaign=NEW.campaign
+ AND phase=NEW.phase AND rev=NEW.rev AND digest<>NEW.digest)
+ ON CONFLICT(source,campaign,phase,reason) DO NOTHING;
+END;
+CREATE TRIGGER IF NOT EXISTS r3_no_edit BEFORE UPDATE ON r3_evidence
+BEGIN
+ SELECT RAISE(ABORT,'append only');
+END;
+CREATE TRIGGER IF NOT EXISTS r3_no_delete BEFORE DELETE ON r3_evidence
+BEGIN
+ SELECT RAISE(ABORT,'append only');
+END;
+-- Backfill only what RC2 retained. Missing events require authoritative replay.
+INSERT OR IGNORE INTO r3_evidence(source,campaign,phase,rev,digest,kind,blocked,seen)
+ SELECT source,campaign,phase,rev,digest,kind,verdict='BLOCK',seen FROM r2_inbox
+ WHERE kind IN ('CANCEL','CLOSED') OR verdict='BLOCK';
+CREATE TRIGGER IF NOT EXISTS r3_keep_reason BEFORE UPDATE ON r3_reasons
+BEGIN
+ SELECT RAISE(ABORT,'append only');
+END;
+CREATE TRIGGER IF NOT EXISTS r3_keep_history BEFORE DELETE ON r3_reasons
+BEGIN
+ SELECT RAISE(ABORT,'append only');
+END;
