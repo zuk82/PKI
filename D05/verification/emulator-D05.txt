@@ -1,0 +1,6 @@
+{"daily":"OFF"}
+PASS OFF 28 calls HTTP=0 D1=0 + workerd local scheduled OFF, inbound 404, outbound=0
+DDL {"calls":1,"sql":3,"read":3,"written":7} bytes 20480
+PASS Normal {"events":28,"gets":14,"posts":7,"total":{"calls":168,"sql":203,"read":563,"written":64},"peak":{"calls":12,"sql":17,"read":65,"written":10},"maxDay":{"calls":24,"sql":29,"read":101,"written":10},"views":{"calls":7,"sql":21,"read":42,"written":0},"size":20480,"H8":"OUTSIDE","matchedPoints":14,"withdrawable":null,"received":null}
+PASS Recovery {"events":28,"gets":28,"posts":7,"total":{"calls":189,"sql":238,"read":691,"written":106},"peak":{"calls":12,"sql":16,"read":63,"written":9},"maxDay":{"calls":27,"sql":34,"read":122,"written":16},"views":{"calls":7,"sql":21,"read":42,"written":0},"size":20480,"H8":"OUTSIDE","matchedPoints":14,"withdrawable":null,"received":null}
+PASS STOP before init / during GET / after H7, restart + parallel PAUSED, no new HTTP, 7 rows unchanged, PRIOR retained

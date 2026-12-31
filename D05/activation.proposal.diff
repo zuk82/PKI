@@ -1,0 +1,17 @@
+--- a/wrangler.off.jsonc
++++ b/wrangler.off.jsonc
+@@ -6,11 +6,11 @@
+   "preview_urls": false,
+   "routes": [],
+   "vars": {
+-    "MODE": "OFF",
+-    "FIRST_DAY": ""
++    "MODE": "CHECKIN",
++    "FIRST_DAY": "<APPROVED-YYYY-MM-DD-UTC>"
+   },
+   "triggers": {
+-    "crons": []
++    "crons": ["10 4,6,7 * * *", "30 5 * * *"]
+   },
+   "d1_databases": [{
+     "binding": "DB",
