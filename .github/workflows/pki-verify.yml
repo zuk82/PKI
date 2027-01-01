@@ -1,0 +1,52 @@
+name: PKI offline verification
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: Synthetic tests only
+        type: choice
+        required: true
+        options: [core, integrity, worker, browser, daily, all]
+        default: core
+      candidate:
+        description: Expected full RC3-R1 SHA from the approved registry
+        type: string
+        required: true
+        default: f9b503db6e3ca88701330578bacb16f6873e11d6
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+      SUITE: ${{ inputs.suite }}
+      EXPECTED: ${{ inputs.candidate }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24'
+      - name: Install locked test dependencies
+        if: inputs.suite != 'integrity' && inputs.suite != 'core'
+        run: npm ci --prefix ops --ignore-scripts --no-audit --no-fund
+      - name: Check pinned archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash ops/verify.sh "$SUITE" "$EXPECTED" > "$RUNNER_TEMP/report.json"
+          python3 -m json.tool "$RUNNER_TEMP/report.json" >> "$GITHUB_STEP_SUMMARY"
+          echo "Control $GITHUB_SHA · run $GITHUB_RUN_ID · attempt $GITHUB_RUN_ATTEMPT" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pki-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/report.json
+          if-no-files-found: error
+          retention-days: 3

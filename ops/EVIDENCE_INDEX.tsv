@@ -1,0 +1,6 @@
+id	target	mode	result	run_id	attempt	reproduce
+manifest	rc2+r1+daily	local	PASS	-	-	bash ops/verify.sh integrity
+core	rc2+r1	local	88/88+140/140	-	-	bash ops/verify.sh core
+worker	r1	local	D1+Worker PASS	-	-	bash ops/verify.sh worker
+daily	D05	local	config+simulation PASS	-	-	bash ops/verify.sh daily
+browser	r1	local	BLOCKED executable missing	-	-	bash ops/verify.sh browser
