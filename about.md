@@ -20,8 +20,8 @@ Kode dan log bawaan yang diwarisi cabang ini mengikuti kandidat. Log RC2 bukan b
 
 ## Eksperimen otonomi terpisah
 
-**MUSE Daily · D05 lulus lokal. D06 BLOCK.** MODE tetap OFF dan cron persiapan kosong. R1 tidak berubah.
+**[D06 · Rekonsiliasi status](records/D06.md) · PARTIAL.** Owner melaporkan C1 terjadwal dengan MODE=CHECKIN. Reward otomatis belum terverifikasi. D06 BLOCK untuk aktivasi tambahan. Periksa status sebelum tindakan dan jangan mengulang instalasi.
 
 [Implementasi D01](records/D01.md) → [Audit D02](records/D02.md) → [Rekonsiliasi D03](records/D03.md) → [Perbaikan D04](records/D04.md) → [Kesiapan dan hambatan D05](records/D05.md).
 
-[Kode dan bukti pada muse-daily](https://github.com/zuk82/PKI/tree/f9391b31015182febc43cc9a1be33537fa4014c9). Lanjutkan verifikasi operator dan akun sebelum keputusan aktivasi.
+[Kode dan bukti pada muse-daily](https://github.com/zuk82/PKI/tree/f9391b31015182febc43cc9a1be33537fa4014c9). D05 diterima lokal. OFF dan Cron kosong menggambarkan paket persiapan. Keputusan R1 tetap.
