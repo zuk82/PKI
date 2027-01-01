@@ -1,0 +1,10 @@
+{
+  "name": "muse-d07-off",
+  "main": "./worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  "vars": {"MODE":"OFF"},
+  "triggers": {"crons":[]}
+}

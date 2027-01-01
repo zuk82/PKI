@@ -1,0 +1,75 @@
+// Closed synthetic contracts. No URL, binding, credentials or IO in this module.
+export const DAY=86400000, SLOT=900000, HOUR=3600000
+export const operations=Object.freeze(['identity','history','balance','checkin'])
+const requireFact=ok=>{if(!ok) throw Error('invalid evidence')}
+const integer=n=>Number.isSafeInteger(n)&&n>=0
+const id=x=>typeof x==='string' && /^[a-zA-Z0-9_-]{1,64}$/.test(x)
+export function parse(raw) {
+  requireFact(typeof raw==='string' && new TextEncoder().encode(raw).length<=65536)
+  // Inspect original object keys before JSON.parse can overwrite duplicates.
+  const stack=[]
+  for(const [token] of raw.matchAll(/"(?:[^"\\]|\\.)*"\s*:?|[{}\[\]]/g)) {
+    if(token==='{' || token==='[') stack.push(new Set())
+    else if(token==='}' || token===']') stack.pop()
+    else if(token.endsWith(':')) {
+      const key=JSON.parse(token.slice(0,-1))
+      requireFact(!stack.at(-1).has(key))
+      stack.at(-1).add(key)
+    }
+    requireFact(stack.length<=8)
+  }
+  return JSON.parse(raw)
+}
+function fields(value,keys) {
+  requireFact(value && Object.keys(value).sort().join(' ')===keys.split(' ').sort().join(' '))
+}
+export function validate(op,raw,subject) {
+  const v=parse(raw)
+  requireFact(v.subject===subject && v.version===1)
+  const keys='subject version '
+  if(op==='identity') {
+    fields(v,keys+'bound')
+    requireFact(v.bound===true)
+  } else if(op==='balance') {
+    fields(v,keys+'balance')
+    requireFact(integer(v.balance))
+  } else if(op==='checkin') {
+    fields(v,keys+'ok awarded credits')
+    requireFact(v.ok===true && ((v.awarded===true && v.credits===2)||(v.awarded===false && v.credits===0)))
+  } else {
+    fields(v,keys+'rows more final')
+    requireFact(op==='history' && Array.isArray(v.rows) && v.rows.length<=20 &&
+      typeof v.more==='boolean' && typeof v.final==='boolean')
+    for(const r of v.rows) {
+      fields(r,'id subject period kind amount balance_after time link')
+      requireFact(id(r.id) && r.subject===subject && r.kind==='daily_login' && integer(r.time) &&
+        integer(r.period) && r.amount===2 && integer(r.balance_after) && (r.link===null || id(r.link)))
+    }
+  }
+  return v
+}
+// Newest first. A complete tail or a known anchor is mandatory.
+export function delta(rows,anchor,more) {
+  requireFact(new Set(rows.map(r=>r.id)).size===rows.length)
+  const index=rows.findIndex(r=>r.id===anchor)
+  if(index>=0) return rows.slice(0,index)
+  if(more) return null
+  requireFact(anchor===null)
+  return rows
+}
+export function credit(task,rows,balance,final,now,seen) {
+  if(!rows.length && balance===task.before) {
+    if(!final) return 'WAIT'
+    return task.award===false?'NO_AWARD':'REVIEW'
+  }
+  const [tx]=rows
+  if(rows.length!==1 || seen.includes(tx.id) || tx.period!==task.day ||
+    tx.time<task.sent || tx.time>now || tx.time>=task.day+DAY ||
+    task.award===false || balance!==task.before+2 || tx.balance_after!==balance ||
+    (tx.link!==null && tx.link!==task.post)) return 'REVIEW'
+  if(!final) return 'WAIT'
+  task.tx=tx.id
+  task.points=tx.amount
+  task.attribution=tx.link?'direct':task.award?'consistent':'limited'
+  return task.award?'MATCH':'RECOVERED'
+}
