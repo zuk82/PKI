@@ -1,0 +1,7 @@
+id	status	scope	next
+PKI-INFRA-001	REVIEW	metode kerja	tinjau PR
+R1	HOLD	kandidat beku	keputusan Owner sesudah audit
+D05	LOCAL_ONLY	simulasi OFF	pertahankan OFF
+D06	BLOCK	aktivasi	tunggu mandat
+CI	NOT_EXECUTED	workflow manual	tunggu ketersediaan dan mandat
+BROWSER	NOT_VERIFIED	Chromium lokal tidak lengkap	jalankan pada runner
