@@ -15,3 +15,4 @@ D07	OFF	M12 READY FOR INDEPENDENT RE-AUDIT DL-06	Dev Lead dan Owner
 D07	OFF	PD1 Peta bukti dan kesenjangan	tetapkan arsitektur dan kendali
 D07	OFF	PD2 Arsitektur dan protokol keselamatan	hitung anggaran dan susun uji
 D07	OFF	PD3 Kapasitas dan matriks penerimaan	lengkapi migrasi, kendali Owner dan manifest
+D07	OFF	PD4 Kandidat rancangan integrasi produksi	fetch kandidat ke checkout bersih dan verifikasi paket

@@ -68,3 +68,9 @@ Berikutnya — hitung anggaran dan susun uji. D07 OFF, D06 BLOCK. CI NOT_EXECUTE
 PD2 remote 3bc713f886aebc9d919390a722c7e910752e49c7. [Anggaran](../D07-PROD/D07-PROD-BUDGET.md) dan [matriks](../D07-PROD/D07-PROD-TEST-MATRIX.md). Hitung ulang lokal dari N, C, J, GET sesuai dengan dua tabel pada tiga profil. 42 ID unik, belum dieksekusi. CPU, kapasitas bersama dan Rp0 aktual NOT_VERIFIED.
 
 Berikutnya — lengkapi migrasi, kendali Owner dan manifest. D07 OFF, D06 BLOCK. CI NOT_EXECUTED, tanpa run/attempt.
+
+## PD4 · D07-PROD-DESIGN-9A41 · Kandidat rancangan integrasi produksi
+
+PD3 remote 9c92b8118266d19ccda4228fc5e9f305c4102548. [Serah terima](../D07-PROD/D07-PROD-HANDOFF.md) dan [manifest](../D07-PROD/SHA256SUMS.txt). Gerbang kapasitas menyertakan sensitivitas retry baca D1. Pemeriksaan awal pola panjang menandai jalur URL sumber GitHub. Setelah inspeksi dan koreksi pola pemisah, tidak ada indikasi rahasia pada perubahan. LOCAL_ONLY, 70 tautan unik dicocokkan ke berkas atau sumber Git resmi, manifest enam dokumen dan perhitungan sesuai. Tanpa akses produksi.
+
+Berikutnya — fetch kandidat ke checkout bersih dan verifikasi paket. D07 OFF, D06 BLOCK. CI NOT_EXECUTED, tanpa run/attempt.

@@ -17,3 +17,4 @@ M12	4276455fed2cd7559d8530887a1f27b4ae8255de	LOCAL_ONLY	204 PASS + baseline 140 
 PD1	40cd28d5daeff8e03a72b51f41d99841757f4d5b	LOCAL_ONLY	manifest D07 17/17 D05 17/17 verification 6/6	-	-	D07-PROD/D07-PROD-GAP.md
 PD2	1876b32dc4b73bf69cdf75202d3de9b8015ea827	LOCAL_ONLY	8 syarat provider dan 6 invarian DL terpetakan	-	-	D07-PROD/D07-PROD-ARCHITECTURE.md
 PD3	3bc713f886aebc9d919390a722c7e910752e49c7	LOCAL_ONLY	LOCAL_ONLY aritmetika 3 profil x 2 periode sesuai, 42 ID unik	-	-	D07-PROD/D07-PROD-BUDGET.md
+PD4	9c92b8118266d19ccda4228fc5e9f305c4102548	LOCAL_ONLY	6/6 checksum, perhitungan dan struktur sesuai	-	-	D07-PROD/SHA256SUMS.txt

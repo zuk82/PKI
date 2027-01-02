@@ -41,6 +41,8 @@ N = pemicu masuk termasuk duplikat, C = request kendali termasuk tantangan, M = 
 - Durasi objek = 0,128 × (120J + 2(M−J)) GB-s. Asumsi slot berat sampai 120 detik, lainnya dua detik, tidak ada pekerjaan tertinggal. Uji juga 120 detik semua RPC stres = 1.105,92 GB-s/hari. Satu objek terus aktif 24 jam = 11.059,2 GB-s, melampaui kebijakan 80% (10.400). Hindari timer tertinggal dan batalkan I/O. Durasi aktif mencakup waktu tunggu saat objek tak bisa hibernasi.
 - Observability maksimum rencana 8 KiB per pasangan pintu/objek termasuk metadata, tanpa payload aplikasi, trace atau log tak tersaring. Uji ukuran aktual. Arsip berkelanjutan memakai ringkasan di jurnal. Ingest opsional yang dimatikan tidak membuktikan ketiadaan panggilan.
 
+**Sensitivitas terhadap pengulangan D1.** [D1 dapat mengulang kueri baca dua kali lagi](https://developers.cloudflare.com/d1/best-practices/retry-queries/). Q adalah jumlah logis. Untuk uji batas sebelum ada meter, besarkan semua kueri hingga 3Q sebagai amplop konservatif, walau mutasi tidak diulang oleh desain. Puncak per tick 384 percobaan. Harian normal/gangguan/stres hingga 636/822/21.600 percobaan dan 2.544/3.288/86.400 baris baca pada koefisien yang sama. Jangan menambah izin tulis. Gunakan amplop ini pada gerbang beban bersama, termasuk faktor tiga untuk pembacaan admin H0/H8. Rekam [total_attempts dan metadata baris](https://developers.cloudflare.com/d1/worker-api/return-object/) melalui API yang mengembalikan metadata dan cocokkan ke metrik akun. Jangan menghitung ulang metadata yang sudah agregat. Write timeout masih dapat diikuti commit. Dilarang mengulang admit atau debit secara buta.
+
 ### Anggaran per hari UTC
 
 | Meter | Normal | Gangguan | Stres |
@@ -77,7 +79,7 @@ Tambahkan H0 dan H8 masing-masing hingga 16 permintaan admin, 16 RPC, 32 SQL (12
 
 Angka CPU adalah plafon rekayasa, tidak ada kalibrasi produksi. Catat CPU per eksekusi, puncak, P99, wall, pembatalan dan exceededCpu untuk rilis persis. Uji dingin, kondisi H7, 40 baris, 65.536 byte, konkurensi dan STOP saat kuota rendah. Tanpa bukti puncak memadai, tahan. Jangan membagi durasi Node dengan jumlah slot.
 
-D1 cadangan 8 MB untuk singleton ≤128 KiB, metadata, indeks dan pertumbuhan. Jurnal ≤16 ringkasan × 512 byte × 504 RPC = 4.128.768 byte sebelum indeks. Sisihkan 16 MB untuk SQLite termasuk catatan admin, veto, jejak awal dan akhir. Batasi ukuran, jangan menghapus bukti untuk membuka izin. Arsip pribadi dua salinan masing-masing hingga 8 MB (total 16 MB) di penyimpanan yang sudah ada dan terpisah, tanpa unggahan GitHub. Pertahankan sampai audit dan sengketa selesai sesuai kebijakan Owner. Bila penyimpanan independen wajib tersedia terus meski akun hilang, solusi ini belum membuktikannya. Verifikasi ukuran fisik dan cakupan cadangan sebelum start.
+D1 cadangan 8 MB untuk singleton ≤128 KiB, metadata, indeks dan pertumbuhan. Jurnal ≤16 ringkasan gabungan × 512 byte × 504 RPC = 4.128.768 byte sebelum indeks. Sisihkan 16 MB untuk SQLite termasuk catatan admin, veto, jejak awal dan akhir. Batasi ukuran, jangan menghapus bukti untuk membuka izin. Arsip pribadi dua salinan masing-masing hingga 8 MB (total 16 MB) di penyimpanan yang sudah ada dan terpisah, tanpa unggahan GitHub. Pertahankan sampai audit dan sengketa selesai sesuai kebijakan Owner. Bila penyimpanan independen wajib tersedia terus meski akun hilang, solusi ini belum membuktikannya. Verifikasi ukuran fisik dan cakupan cadangan sebelum start.
 
 ## Kapasitas bersama PKI v2 dan keputusan biaya
 
@@ -86,15 +88,15 @@ Pertahankan `fits` M11 untuk setiap tanggal, tujuh baris rencana, tail ≤1 dan 
 | Batas kerja 80% | Cadangan D07 saat stres | Maksimum pekerjaan lain termasuk v2 |
 |---|---:|---:|
 | 80.000 request Worker | 276 | 79.724 |
-| 4.000.000 baca D1 | 28.800 | 3.971.200 |
+| 4.000.000 baca D1 | 86.400 | 3.913.600 |
 | 80.000 tulis D1 | 7.200 | 72.800 |
-| 4.000.000 baca bila digabung objek | 47.232 | 3.952.768 |
+| 4.000.000 baca bila digabung objek | 104.832 | 3.895.168 |
 | 80.000 tulis bila digabung objek | 16.416 | 63.584 |
 | 80.000 RPC objek | 72 | 79.928 |
 | 10.400 GB-s | 1.105,92 | 9.294,08 |
 | 400 MB ingest | 766.976 byte | 399.233.024 byte |
 
-Cadangkan hingga 80 skrip, 4 Cron, 8 D1 dan 80 kelas **termasuk** D07. Sebelum penambahan maksimal 78 skrip, 3 Cron, 7 D1 dan 79 kelas lain. Storage agregat kerja 4 GB per layanan, ruang lain masing-masing 3.992 MB dan 3.984 MB. D1 khusus di bawah 400 MB. Bila ada resource uji tambahan, masukkan dahulu. Jangan mengubah v2 untuk mendapat ruang.
+Batasi pemakaian hingga 80 skrip, 4 Cron, 8 D1 dan 80 kelas **termasuk** D07. Sebelum penambahan maksimal 78 skrip, 3 Cron, 7 D1 dan 79 kelas lain. Storage agregat kerja 4 GB per layanan, ruang lain masing-masing 3.992 MB dan 3.984 MB. D1 khusus di bawah 400 MB. Bila ada resource uji tambahan, masukkan dahulu. Jangan mengubah v2 untuk mendapat ruang.
 
 Prasyarat H0 berupa bukti tersanitasi plan Free, pemakaian berjalan, puncak per UTC setidaknya satu pekan sebanding, proyeksi maksimum pekerjaan lain hingga H8 dan batas yang benar-benar ditegakkan. Histori rendah saja tidak menjamin ruang. Periksa [metrik Worker](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/), [D1](https://developers.cloudflare.com/d1/observability/metrics-analytics/), metrik objek, pemakaian tertagih dan tarif penyedia. Anggaran tetap dapat diperiksa otomatis dari penghitung lokal hanya jika kapasitas lain terikat sepanjang pilot. Tanpa batas terpercaya untuk v2, trafik publik atau duplikasi, perlu isolasi Free yang sah atau tetap BLOCK. Jangan mengaktifkan add-on atau upgrade.
 
