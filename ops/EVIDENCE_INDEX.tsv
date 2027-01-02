@@ -20,3 +20,4 @@ PD3	3bc713f886aebc9d919390a722c7e910752e49c7	LOCAL_ONLY	LOCAL_ONLY aritmetika 3 
 PD4	9c92b8118266d19ccda4228fc5e9f305c4102548	LOCAL_ONLY	6/6 checksum, perhitungan dan struktur sesuai	-	-	D07-PROD/SHA256SUMS.txt
 PD5	1766e5e7814d89c694d7f75084d615bb500a3068	LOCAL_ONLY	remote PD4 fresh clone 6/6 checksum dan lingkup 11 berkas sesuai	-	-	D07-PROD/D07-PROD-HANDOFF.md
 PD6	1889f609279488640b7cdf17c56a6533856092de	LOCAL_ONLY	Reproduksi M11 sesuai 14 profil	-	-	D07-PROD/offline/repro.mjs
+PD7	2805a2b888e790dcbc35fd530ba81090e2efd224	LOCAL_ONLY	Simulasi kalender dan cadangan darurat	-	-	D07-PROD/offline/calendar.mjs

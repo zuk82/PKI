@@ -90,3 +90,9 @@ Berikutnya — audit desain pada SHA PD4, tanpa implementasi atau aktivasi. D07 
 Induk remote 1889f609279488640b7cdf17c56a6533856092de. [Audit](https://github.com/zuk82/PKI/blob/f5864d82ecaada0b71d52bb0435333fbbdcef490/records/D07-PROD-REVIEW-9A41.md). Node 24.22.3, skrip Dev Lead hanya menyesuaikan impor. Kegagalan pertama 314 menit satu halaman memberi 6 MATCH. Dua halaman 720 menit memberi 3. PD4 belum menjamin STOP setelah 16 kontrol biasa. Proksi docs menolak CONNECT 403.
 
 Berikutnya — simulasikan gerbang kalender dan cadangan STOP. LOCAL_ONLY, CI NOT_EXECUTED tanpa run atau attempt. D07 OFF, D06 BLOCK.
+
+## PD7 · D07-PROD-REV-2B73 · Simulasi kalender dan cadangan darurat
+
+Induk remote 2805a2b888e790dcbc35fd530ba81090e2efd224. Model offline memblokir 8/14 profil dasar. Pertama gagal asumsi hari gagal 360 menit dua halaman. Jejak M11 menunjukkan R H4 memakai empat GET H5, sehingga B H5 tertahan sebelum H7. Interval 1.460 menit dua halaman juga mencapai batas GET lebih dahulu. Ekspektasi dikoreksi, uji ulang lulus. Perhitungan tiga profil serta STOP dengan dan tanpa resi, D1 absen dan platform gagal sesuai model.
+
+Berikutnya — selaraskan enam dokumen dan verifikasi ulang. LOCAL_ONLY, CI NOT_EXECUTED tanpa run atau attempt. D07 OFF, D06 BLOCK.

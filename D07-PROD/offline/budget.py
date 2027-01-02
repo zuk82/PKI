@@ -1,0 +1,56 @@
+import re,pathlib,decimal
+p=pathlib.Path('D07-PROD')
+b=(p/'D07-PROD-BUDGET.md').read_text()
+t=(p/'D07-PROD-TEST-MATRIX.md').read_text()
+cases=re.findall(r'^\| ([ASPO]\d\d) ·',t,re.M)
+assert len(cases)==len(set(cases))==42
+print('cases',len(cases))
+for i,(n,c,j,g) in enumerate([(28,0,1,5),(32,4,3,8),(56,16,56,12)]):
+ m=n+c
+ q,w=(128*n+32,64*n+16) if i==2 else (4*n+10*(g+1)+8*j+32,2*n+4*(g+1)+2*j+16)
+ d=decimal.Decimal('0.128')*(j*120+2*(m-j))
+ rr=[[m,m],[g,1],[q],[4*q,2*w],[m*256,m*128],[d],[8192*m]]
+ for section,values in zip(['Anggaran per hari','Jumlah H1'],[[[n,c]]+rr,[[x*7 for x in row] for row in rr]]):
+  lines=[l for l in b.split('### '+section)[1].split('\n\n')[1].splitlines() if l.startswith('|')][2:]
+  actual=[[decimal.Decimal(f.strip().replace('.','').replace(',','.')) for f in l.split('|')[i+2].split('/')] for l in lines]
+  assert actual==values,(actual,values)
+ print('ok',i+1,q,w,d)
+ # Reservasi tambahan di atas M kontrol dan Cron
+ e=m+4
+ print('with reserve', e,e*256,e*128,d+decimal.Decimal('1.024'),8192*e)
+ assert 3*q*4+e*256<=105856 and 2*w+e*128<=16928
+ assert e<=76 and e*8192<=766976
+ assert e*120*decimal.Decimal('0.128')<=decimal.Decimal('1167.36')
+
+# Model konseptual. Masing-masing perintah sah memakai satu RPC.
+def scenario(platform=True,lost=True):
+ ordinary=16
+ reserved=dict(stop=2,status=1,recover=1)
+ cut=False
+ seq=0
+ def route(action):
+  nonlocal ordinary,cut,seq
+  if not platform:return 'UNKNOWN'
+  if action=='normal':
+   if not ordinary or cut:return 'DENY'
+   ordinary-=1
+   return 'OK'
+  if not reserved[action]:return 'ALTERNATE'
+  reserved[action]-=1
+  if action=='stop' and not cut:
+   cut=True
+   seq+=1
+   if lost:return 'UNKNOWN'
+  return 'CUT_CONFIRMED' if cut else 'UNKNOWN'
+ if not platform:
+  assert route('stop')==route('status')=='UNKNOWN' and not cut
+  return
+ for i in range(16):assert route('normal')=='OK'
+ assert route('normal')=='DENY' and sum(reserved.values())==4
+ assert route('stop')==('UNKNOWN' if lost else 'CUT_CONFIRMED')
+ assert cut and route('stop')=='CUT_CONFIRMED' and seq==1
+ assert route('stop')=='ALTERNATE'
+ assert route('status')==route('recover')=='CUT_CONFIRMED'
+ assert cut and seq==1 and not sum(reserved.values())
+for args in [(True,True),(True,False),(False,True)]:scenario(*args)
+print('STOP checks OK, D1 calls 0')
