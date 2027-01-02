@@ -50,3 +50,8 @@ WO-PKI-D07-FIX-002 · D07-FIX-6C21. RED 5586d3d552dfe19366ac5f889536b5121d940e2a
 WO-PKI-D07-FIX-002 · D07-FIX-6C21. [Kandidat M11](https://github.com/zuk82/PKI/tree/4276455fed2cd7559d8530887a1f27b4ae8255de/D07) terverifikasi dari remote, checkout bersih. [Bukti dan cara reproduksi](D07-DL06-RESULTS.md). M12 hanya memperbarui ops. LOCAL_ONLY, CI NOT_EXECUTED.
 
 Dev Lead dan auditor berikutnya dapat mengulang history.test.mjs di M10 dan M11, menilai batas halaman, waktu seri dan pengikatan C1, lalu memastikan nol POST baru sebelum kirim dan efek tetap tertahan tanpa pengakuan setelah kirim. Keputusan penerimaan oleh Dev Lead dan Owner. MODE=OFF, D06 BLOCK, tanpa aktivasi.
+## PD1 · D07-PROD-DESIGN-9A41 · Peta bukti dan kesenjangan
+
+[Mandat](ACTIVE_WO.md) · [Analisis](../D07-PROD/D07-PROD-GAP.md). Remote awal implementasi 40cd28d5daeff8e03a72b51f41d99841757f4d5b, induk 4276455fed2cd7559d8530887a1f27b4ae8255de, checkpoint 095c29491b4f178cf553c7ccd42b097ce966b6b4, aturan 3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271. Worktree baru bersih. Pemeriksaan manifest LOCAL_ONLY. Akses web dokumentasi langsung ditolak proksi 403, gunakan repositori publik resmi terkunci. Tidak menjalankan sumber.
+
+Berikutnya — tetapkan arsitektur dan kendali. D07 OFF, D06 BLOCK. CI NOT_EXECUTED, tanpa run/attempt.

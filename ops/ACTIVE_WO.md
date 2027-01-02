@@ -1,0 +1,7 @@
+# WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41
+
+Arsitek Integrasi Produksi, prioritas tinggi. Mandat langsung Owner, 2 Januari 2027 UTC. Ikuti [AGENTS](https://github.com/zuk82/PKI/blob/3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271/AGENTS.md) dan [estafet](https://github.com/zuk82/PKI/blob/3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271/ops/NEXT_ACTION.md) PKI-INFRA-001. Ikuti catatan di [NEXT_ACTION](NEXT_ACTION.md).
+
+Hanya dokumentasi di `codex/pki-d07-prod-design-001` dari M12. Rancang satu MUSE, Digital Baseline, check-in H1–H7, Cloudflare Free, keselamatan, biaya, pengujian dan kendali Termux. Enam Markdown dan manifest di D07-PROD/, catatan tonggak di ops/. SHA tonggak ialah commit pertama yang menambah baris ID tersebut.
+
+D07 MODE=OFF. D06 BLOCK untuk aktivasi tambahan. Kondisi runtime dan C1 NOT_VERIFIED. Tanpa implementasi, akses akun atau secret, perubahan v2, workflow, registry, Cron, deployment, aktivasi, transaksi, merge atau perubahan branch acuan. Tidak ada dispatch CI. Serahkan rancangan kepada auditor independen.
