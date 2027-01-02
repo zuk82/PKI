@@ -126,3 +126,9 @@ Berikutnya — implementasikan kontrak STOP persisten dan uji lokal, lalu audit 
 Induk 26e7722420063cf98815550612025059a65a93d6. 40/40 node --test D07/guardian.test.mjs. Awal ekspektasi penolakan pintu 1, aktual 5 termasuk empat bentuk lain. Eviction gagal karena referensi aktif, opsi persist v4 diabaikan dan proksi resi tidak sah lintas runtime. Ulang dengan dispose penuh, resourcePersistencePath v5 dan resi nilai JSON. STOP dan ID replay bertahan. Uji pengikat ledger Node ke D1 lokal terpisah dari uji kelas DO. Belum integrasi dua Worker.
 
 Berikutnya — perluas uji batas, anggaran dan matriks, audit mandiri. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
+## PF4 · D07-PROD-FIX-3A92 · Regresi dan batas tambahan
+
+Induk d098879c6298e5c03b55b1e3f2d917203578c2cc. 276/276 D07 termasuk 204 asli identik dengan M11 dan 72 tambahan. Baseline 140/140, D05 OFF, Normal, Recovery dan STOP lulus. Tambah kontrak tujuh hari, 67 detik di D1 serta jurnal SQLite dengan restart per slot. Belum bukti runtime produksi.
+
+Berikutnya — audit mandiri pada sisa identitas antarhalaman, keutuhan laporan dan transit Worker. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.

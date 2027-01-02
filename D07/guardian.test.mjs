@@ -277,3 +277,19 @@ test('FIX-01/02 real local workerd DO SQLite restart and D1 digest divergence',a
     assert.equal(e.store.read().gap,'LEDGER')
   }finally{await mf.dispose()}
 })
+
+test('FIX-02 guarded SQLite seven days, durable restart per tick and H8',async()=>{
+  const e=await setup(), x=contractFixture(local(e.observer),e.control)
+  assert.equal(await x.start(),'READY')
+  for(let i=0;i<196;i++){
+    e.restart()
+    x.restart()
+    await x.tick(slot+Math.floor(i/28)*DAY+i%28*SLOT)
+  }
+  const s=await x.read()
+  assert.equal(report(s,x.now).verifiedPoints,14)
+  assert.equal(x.count('checkin'),7)
+  const prior=e.store.read()
+  assert.equal(await x.tick(first+7*DAY),'OFF')
+  assert.deepEqual(e.store.read(),prior)
+})
