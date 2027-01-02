@@ -16,3 +16,9 @@ M4 · M3 remote e2d21765c7f9f6f675fccd15f0fd4482e65bdc8e. Tambahan migrasi C1, k
 Kandidat [4299ee10218272688133168f961480c97f5ca62a](https://github.com/zuk82/PKI/tree/4299ee10218272688133168f961480c97f5ca62a/D07) diverifikasi melalui ls-remote dan fetch. Tree D07 39baa34cf316340558653e8cef5255bc0bab8df2. Checkpoint M5 hanya mengubah ops. SHA M5 adalah commit yang menambahkan bagian ini.
 
 Checkout terpisah dari remote, status bersih. Manifest D07 13/13 sesuai. Suite 49 lulus, 0 gagal, 0 dilewati. Lihat [ringkasan](D07-RESULTS.md) dan [batas bukti](../D07/README.md). Auditor dapat mengulang secara offline pada SHA kandidat. D07 tetap OFF, D06 BLOCK. Tanpa keputusan operasional.
+
+## M6 · WO-PKI-D07-FIX-001 · D07-FIX-8B42 · RED
+
+HEAD remote awal M5 2e6fbfa71d27cd6f290a4c12468f0ae80e137a66. D07 identik dengan 4299ee10218272688133168f961480c97f5ca62a. Pedoman 3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271. Laporan Dev Lead SHA-256 9ac4be8082f923efd41939bfb46661456a5c98ece543ceb8dd15428410b7eb1d sesuai manifest. D07 belum didukung Actions. Semua hasil LOCAL_ONLY, CI NOT_EXECUTED, tanpa run/attempt.
+
+Pada checkout 4299ee1 dengan tambahan fix.test.mjs, 50 gagal sesuai reproduksi dan 40 kontrol lulus. SQLite dan D1 masing-masing gagal 11, 4, 5, 2, 3 kasus berturut-turut untuk DL-01–05. Kegagalan pertama GET identitas tetap dikirim ketika kontrol kedaluwarsa. M6 hanya menambah regresi dan alat ukur pada D07, belum memperbaiki mesin. Berikutnya perbaiki lima temuan dan ulangi tes identik. D07 OFF dan D06 BLOCK.

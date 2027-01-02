@@ -6,3 +6,4 @@ M3b	D07	LOCAL_ONLY	30 PASS	-	-	node --test D07/*.test.mjs
 M4a	D07	LOCAL_ONLY	48 PASS 1 FAIL saldo emulator	-	-	node --test D07/*.test.mjs
 M4b	D07	LOCAL_ONLY	49 PASS x3	-	-	node --test D07/*.test.mjs
 M5	4299ee10218272688133168f961480c97f5ca62a	LOCAL_ONLY	49 PASS fresh checkout	-	-	node --test D07/*.test.mjs
+M6	4299ee10218272688133168f961480c97f5ca62a+fix.test.mjs	LOCAL_ONLY	RED 50 FAIL 40 PASS	-	-	node --test D07/fix.test.mjs
