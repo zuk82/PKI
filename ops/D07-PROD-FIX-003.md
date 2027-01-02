@@ -52,3 +52,24 @@ git status --short
 ## Risiko dan penyerahan
 
 D07 MODE=OFF. D06 BLOCK. C1 NOT_VERIFIED. Tanpa merge, force push, perubahan v2 atau infrastruktur, akses akun atau kredensial produksi, aktivasi, Cron, deploy, billing, layanan baru maupun adapter lain. Rp0 tetap target, biaya aktual NOT_VERIFIED. Jangan membuka G1/G6 sebelum [kesenjangan](../D07-PROD/D07-PROD-GAP.md) selesai. Khususnya bukti hak, reset, finalitas, jam, CPU, kapasitas bersama, kanal alternatif dan pencabutan penyedia belum tersedia. Keputusan akhir pada Dev Lead dan Project Owner.
+
+## PF7 · Bukti checkout PF6 dari GitHub
+
+Kandidat [11dc71613b04291526e5e0fbf91f328843f136b8](https://github.com/zuk82/PKI/tree/11dc71613b04291526e5e0fbf91f328843f136b8) diperiksa setelah push, ls-remote dan fetch. Worktree detached terpisah. Tree Git af787cddb54d58ebb1b93a7a60cefc6d6fbfa302. Tree D07 8f81236a22b71173099ba3f60ad383ce9eb45feb dan D07-PROD 324585f2530906cf8a8e1655996a99dc0328ad29. Checkpoint PF7 hanya menyimpan bukti dan estafet di ops. Waktu UTC serta identitas checkpoint tersedia melalui git show pada commit pertama yang mencatat PF7 di NEXT_ACTION.
+
+| Pemeriksaan kandidat | Hasil LOCAL_ONLY |
+|---|---|
+| Manifest D07 | PASS 24/24, SHA-256 435e6a409f7034437634701bdcd324eb3a870c5e78e85e2f2d52b1bbffc7dce7 |
+| Manifest D07-PROD | PASS 10/10, SHA-256 914a5b5d9225c789995b329b5c6dc329596a9ce19f184015c1715935e067b8b6 |
+| D05 | PASS 17/17, OFF dan 404, Normal, Recovery dan STOP |
+| D07 dan baseline | PASS 287/287 dan 140/140. Nol fail, skip, cancel dan todo |
+| Regresi acuan | Tujuh berkas uji, konfigurasi OFF dan Worker identik dengan M11. Diff acuan PD9 hanya D07, D07-PROD dan ops |
+| D1 tanpa pengikat | 57 dan 75 SQL puncak, 777 dan 903 total, 20.422 dan 25.042 byte |
+| D1 dengan pengikat | 84 dan 110 SQL puncak, 1.344 dan 1.526 total, 21.695 dan 26.315 byte |
+| Reproduksi PD8 | 14 profil sesuai, 8 BLOCK kalender, 3 profil biaya dan cadangan, skenario STOP, tabel penolakan dan pemetaan 52 ID sesuai |
+| Kehilangan slot | PASS seluruh pemeriksaan pembanding, 196/189/188 per profil halaman. Kegagalan 7/7 pada profil tertentu tetap ada sesuai model |
+| Kebersihan | Status bersih sebelum dan sesudah. Diff check lulus, tautan berkas lokal cocok, pemeriksaan pola perubahan tanpa indikasi kunci privat atau token |
+
+Pemeriksaan tambahan di luar jumlah tes otomatis, memakai Node pada PF6. Untuk delta buat 40 baris dengan ID tx0 sampai tx39 dan waktu 1000 turun hingga 961. Pakai masing-masing baris sebagai anchor dan fakta sebelumnya. Semua 40 panjang prefix sesuai indeks. Dengan anchor tx0, samakan waktu indeks 1 sampai 39 dengan pendahulunya secara bergantian atau samakan ID pertama dengan terakhir. Seluruh 40 kontradiksi ditolak.
+
+Pada contractFixture, kombinasikan 1 dan 2 halaman dengan finalDelay 0, 290, 298, 300, 310 dan 313 menit. Terapkan lag per slot sebesar minimum 300.000 ms dan (313 dikurangi menit) × 60.000 ms. Tetapkan seperempat sebagai transit dan sisanya pada Worker, sesuai input kalender. Restart pada setiap slot, halaman pertama kosong untuk profil dua halaman. Seluruh 12 skenario menghasilkan tujuh POST pada tanggal unik, 14 poin sintetis dan H8 OFF.

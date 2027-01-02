@@ -144,3 +144,9 @@ Berikutnya — finalisasi dokumen, evaluasi 52 kasus, ulang pada kandidat bersih
 Induk 36d791b3081e0565549107dca10fa81c72a9ca8f. Penguatan terakhir memeriksa hasil admit sebelum digest dan validitas metadata jurnal. Uji mandiri 287/287 D07, 140/140 baseline dan D05 lulus. Penilaian 52 ID dan hitungan ulang biaya lihat [laporan](D07-PROD-FIX-003.md). Manifest D07 24 dan D07-PROD 10.
 
 Berikutnya — fetch SHA kandidat dan jalankan seluruh perintah dari checkout bersih serta periksa batas diff. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
+## PF7 · D07-PROD-FIX-3A92 · READY FOR INDEPENDENT RE-AUDIT
+
+Induk 11dc71613b04291526e5e0fbf91f328843f136b8. Kandidat [PF6](https://github.com/zuk82/PKI/tree/11dc71613b04291526e5e0fbf91f328843f136b8/D07) diambil ulang dari GitHub, checkout bersih sebelum dan sesudah. [Bukti dan urutan verifikasi](D07-PROD-FIX-003.md). Manifest D07 24/24, D07-PROD 10/10, D05 17/17. Regresi 287 D07 termasuk 204 asli dan 140 baseline lulus. D05, pengukuran, skrip PD8 dan 1.176 pilot kehilangan slot sesuai pembanding. Matriks 52 kasus terdiri atas 27 PASS lokal, 23 PARTIAL, 1 NOT_VERIFIED dan 1 NOT_EXECUTED. PF7 hanya ops. Identitas PF7 adalah commit pertama yang menambah bagian ini.
+
+Berikutnya — auditor independen membekukan PF6, mengulang bukti FIX-01–07 dan menelaah kesenjangan. Penerimaan oleh Dev Lead dan Owner. G1/G6 BLOCK, tanpa izin aktivasi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
