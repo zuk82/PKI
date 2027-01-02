@@ -98,8 +98,11 @@ export function credit(task,rows,balance,final,now,seen) {
     task.award===false || balance!==task.before+2 || tx.balance_after!==balance ||
     (tx.link!==null && tx.link!==task.post)) return 'REVIEW'
   if(!final) return 'WAIT'
+  task.attribution=tx.link?'direct':task.award===true?'consistent':'limited'
+  task.observation={...tx}
+  task.observedAt=now
+  if(task.attribution==='limited')return 'REVIEW'
   task.tx=tx.id
   task.points=tx.amount
-  task.attribution=tx.link?'direct':task.award?'consistent':'limited'
   return task.award?'MATCH':'RECOVERED'
 }

@@ -24,3 +24,4 @@ PD7	2805a2b888e790dcbc35fd530ba81090e2efd224	LOCAL_ONLY	Simulasi kalender dan ca
 PD8	e00e281ae3236f35d39de4fcdfb26fe5ab5e8aa1	LOCAL_ONLY	Kandidat revisi kalender dan STOP	-	-	D07-PROD/D07-PROD-TEST-MATRIX.md
 PD9	9c0207d8245920cf1b4c3affe315b5830f014106	LOCAL_ONLY	READY FOR INDEPENDENT DESIGN RE-AUDIT	-	-	D07-PROD/SHA256SUMS.txt
 PF1	35b769458b3fc3188829335e1d93872cde45d9f9	LOCAL_ONLY	Baseline PD9 dan RED	-	-	D07/reconcile.test.mjs
+PF2	42d2da8488bd50d8396bd157cdd6bd3c7eec7007	LOCAL_ONLY	Perbaikan verifikasi, atribusi dan gerbang offline	-	-	D07/admission.test.mjs

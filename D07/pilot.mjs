@@ -1,15 +1,11 @@
-import {fits,validProof,claim,close,fence} from './core.mjs'
+import {admission} from './calendar.mjs'
+import {productionCapacity,simulationCapacity} from './capacity.mjs'
+import {validProof,claim,close,fence} from './core.mjs'
 import {DAY,HOUR,SLOT,validate,delta,credit,verifyAnchor} from './baseline.mjs'
 
 const dayOf=t=>Math.floor(t/DAY)*DAY
 const safe=n=>Number.isSafeInteger(n)&&n>=0
 const check=(ok,msg='UNSAFE')=>{ if(!ok) throw Error(msg) }
-const quotas=[[100000,276],[5000000,5824],[100000,2051],[500000000,766976]]
-export function capacity(plan) {
-  return Array.isArray(plan)&&plan.length===7&&Array.from(plan).every(row=>
-    row?.guaranteed===true && safe(row.arrivals)&&row.arrivals<=56 &&
-    safe(row.tail)&&row.tail<=1 && quotas.every(([limit,cost],i)=>fits(row.other?.[i],limit,cost)))
-}
 function counters(s,d) {
   return s.daily[d]??={g:0,p:0,n:0,slots:[]}
 }
@@ -76,7 +72,8 @@ function healthy(s,control,now,h=control.status()) {
 export function simulator(store,control,clock,respond,hook=()=>{}) {
   async function start(plan) {
     if(plan?.mode!=='SYNTHETIC' || !safe(plan.first) || plan.first%DAY ||
-      plan.first<=clock() || !safe(plan.first+7*DAY) || !safe(clock()) || !capacity(plan.capacity) ||
+      plan.first<=clock() || !safe(plan.first+7*DAY) || !safe(clock()) || !(plan.profile==='M11'?simulationCapacity(plan.capacity):
+        plan.profile==='CONTRACT' && productionCapacity(plan)) ||
       !['approved','c1Final','oldOff','exclusive','terms','resetUTC','archives','independentCut','noReplay','free','cpuBound','identity','coverage'].every(k=>plan[k]===true) ||
       ![plan.run,plan.subject,plan.release].every(x=>typeof x==='string'&&/^[a-z0-9_-]{1,32}$/.test(x)) ||
       (plan.anchor!==null && !/^[a-zA-Z0-9_-]{1,64}$/.test(plan.anchor??'')) || !safe(plan.version)|| ![1,2].includes(plan.pages) || !safe(plan.balance) ||
@@ -87,13 +84,15 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
       if(s.run && (s.subject!==plan.subject || s.end>plan.first || s.pilot!=='COMPLETED' ||
           s.blocks.length || s.effect || s.open || s.retired.includes(plan.run))) return
       const end=plan.first+7*DAY
-      const candidate={...plan,end,anchorFact:s.anchorFact??s.legacy?.anchorFact??null}
+      const strict=plan.profile==='CONTRACT'
+      if(strict && admission(plan,s).result!=='PASS')return 'OFF'
+      const candidate={...plan,end,interval:strict?plan.calendar.interval:86700000,anchorFact:s.anchorFact??s.legacy?.anchorFact??null}
       if(control.retired(plan.run)!==false || !healthy(candidate,control,clock()) || control.status().expires<end) return
       if(s.run && (plan.archiveConfirmed!==true||s.anchor!==plan.anchor || s.balance!==plan.balance)) return
       Object.assign(s,{...candidate,epoch:(s.epoch??0)+1,pilot:'READY',health:'OK',mandate:'VALID',
         tasks:Array.from({length:7},(_,i)=>({id:plan.run+'_'+i,day:plan.first+i*DAY,
           phase:'WAITING',attempt:'NONE',result:'UNCHECKED',g:0,b:0,round:0,reserve:0})),
-        last:Math.max(s.last??0,plan.last),wait:s.wait??0,owner:null,effect:null,open:null,
+        last:Math.max(s.last??0,plan.last),wait:Math.max(s.wait??0,strict?plan.calendar.wait:0),owner:null,effect:null,open:null,
         access:{},blocks:[],daily:s.daily??{},used:s.used??[],seen:s.seen??[],
         retired:[...(s.retired??[]),plan.run],onlyR:false,seq:0})
       return 'READY'
@@ -153,6 +152,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         const n=counters(s,day)
         check(n.n>=ordinal)
         const deny=reason=>{hold(s,reason);return {exit:reason}}
+        if(s.pilot==='STOPPED')return {exit:'STOPPED'}
         if(control.status().stopped || control.retired(s.run)) {
           hold(s,'STOP',true)
           settle(s,began)
@@ -178,12 +178,13 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         const r=pending(s),t=r??s.tasks.find(x=>x.day===day)
         if(!t||t.phase==='CLOSED') return idle
         if(r) {
-          if(r.reserve<s.pages+2){review(s,r);return idle}
+          if(r.reserve<s.pages+2 || totals(s)+s.pages+2>84 ||
+            (day===s.end-DAY && n.g+r.reserve>12)){review(s,r);return idle}
           if(slot<r.ready || n.g+r.reserve>12) return idle
         } else {
-          if(s.effect||s.onlyR||slot>=day+10*HOUR||slot<s.last+86700000||n.p||
+          if(s.effect||s.onlyR||slot>=day+10*HOUR||slot<s.last+s.interval||n.p||
             t.b>=3||n.g+s.pages+8>12||totals(s)+s.pages+8>84||
-            began+120000+s.finalDelay>s.end-DAY+10*HOUR+3*SLOT) return idle
+            began+120000+(s.profile==='CONTRACT'?s.calendar.error:0)+s.finalDelay>s.end-DAY+10*HOUR+3*SLOT) return idle
         }
         n.slots.push(slot)
         if(control.status().supplementLate) return {exit:'SKIP'}
@@ -209,6 +210,18 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           now>=began && now+remaining<Math.min(end(),s.until??s.end,h.expires,s.lease,s.end) &&
           (identity===null || now+remaining<=identity+90000))
       }
+      // Only a sealed POST with an intact effect can yield to a fresh R.
+      function defer(s,t,now) {
+        check(!s.open && !s.blocks.length && s.effect===t.id && validReady(s,t) &&
+          s.access[t.post].state==='SEALED' && t.attempt==='ACK')
+        s.owner=null
+        const lastSlot=s.end-DAY+10*HOUR+3*SLOT
+        if(slot>=lastSlot || now>=lastSlot+300000 || t.reserve<s.pages+2 ||
+          totals(s)+s.pages+2>84 || (day===s.end-DAY && s.daily[day].g+t.reserve>12))
+          review(s,t)
+        settle(s,now)
+      }
+      const fitsIdentity=now=>now+(job.pages+1)*10000<=identity+90000
       async function access(op,page=0,finish=()=>{}) {
         const post=op==='checkin'
         const key=crypto.randomUUID()
@@ -216,14 +229,20 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           subject:job.subject,epoch:job.epoch,version:job.version,start:clock()}
         const pre=control.authorize({...challenge,stage:'pre'})
         check(validProof(pre,{...challenge,stage:'pre'},clock(),clock()+10000))
-        await store.change(s=>{
+        const debited=await store.change(s=>{
+          // Recheck after the seal ACK and primary read. No R debit yet.
+          if(phase==='R' && !job.r && first && !fitsIdentity(clock())){
+            guard(s,0)
+            defer(s,get(s),clock())
+            return false
+          }
           const minimum=op==='identity'?job.pages+2:op==='history'?job.pages-page+2:1
           guard(s,minimum*10000)
           const t=get(s),n=s.daily[day]
           check(!s.open && (op==='identity'||identity!==null))
           if(post) {
             check(t.phase==='ELIGIBLE'&&s.health==='OK'&&!n.p&&n.g+6<=12&&
-              totals(s)+6<=84&&clock()>=s.last+86700000&&
+              totals(s)+6<=84&&clock()>=s.last+s.interval&&
               claim(s,t,['day:'+day,'period:'+day]))
             n.p++
             t.post=key
@@ -249,6 +268,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           }
           return true
         })
+        if(!debited)return null
         first=false
         await hook('DEBIT',op,key)
         const start=clock()
@@ -313,7 +333,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         if(retry)check(response.noVeto===true && safe(response.delay) && response.delay<=Number.MAX_SAFE_INTEGER-clock())
         else check(response.status===200)
         const data=retry?null:validate(op,response.body,job.subject)
-        await store.change(s=>{
+        const sealed=await store.change(s=>{
           guard(s,0)
           const t=get(s),a=s.access[key]
           check(s.open===key&&a.consumed&&(!post||validReady(s,t)))
@@ -330,10 +350,13 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             s.health='DEGRADED'
             s.owner=null
             settle(s,clock())
-          } else finish(s,t,data)
+          } else {
+            finish(s,t,data)
+            if(post && s.owner===null)return 'YIELD'
+          }
           return true
         })
-        if(retry) return null
+        if(retry || sealed==='YIELD') return null
         return data
       }
       async function sweep() {
@@ -393,14 +416,12 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         if(!await access('checkin',0,(s,t,data)=>{
           t.attempt='ACK'
           t.award=data.awarded
-          if(s.finalDelay)s.owner=null
+          if(s.finalDelay || !fitsIdentity(clock()))defer(s,t,clock())
         }))return 'DEFERRED'
-        if(job.finalDelay)return 'DEFERRED'
         phase='R'
         first=true
       }
-      await sweep()
-      return 'PROCESSED'
+      return await sweep()?'PROCESSED':'DEFERRED'
     } catch (error) {
       if(!job)control.cut(release.run)
       try {

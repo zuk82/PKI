@@ -1,5 +1,5 @@
 // Only sanitized, already authenticated synthetic facts enter this module.
-import {DAY,validate} from './baseline.mjs'
+import {DAY,validate,credit} from './baseline.mjs'
 import {fence} from './core.mjs'
 
 export async function importC1(store,fact) {
@@ -52,30 +52,51 @@ export function dispute(store,proof){
   })
 }
 
-export function report(s,now,witness={}){
+// Recheck the stored transaction against the attempt. A result label alone
+// cannot establish a reward, even on a restored historical snapshot.
+function supported(s,t,now) {
+  const a=s.access[t.post], tx=t.observation
+  if(!tx || tx.subject!==s.subject || tx.kind!=='daily_login' || tx.amount!==2 ||
+    !Number.isSafeInteger(t.observedAt) || t.observedAt>now || t.phase!=='CLOSED' ||
+    !a?.consumed || a.task!==t.id || a.op!=='checkin' || a.authorized!==t.authorized ||
+    (t.award===true && (a.state!=='SEALED' || a.status!==200 || t.attempt!=='ACK')) ||
+    (!t.award && !(a.reconciled || a.state==='SEALED')))return false
+  const proof={before:t.before,sent:t.sent,authorized:t.authorized,post:t.post,day:t.day,award:t.award}
+  return credit(proof,[tx],t.observed,true,t.observedAt,[])===t.result &&
+    proof.attribution===t.attribution && proof.tx===t.tx
+}
+export function report(s,now,witness={},profile=s?.profile){
   if(!s?.tasks || s.tasks.length!==7)return {status:'NOT_VERIFIED'}
   const results={}, attribution={direct:0,consistent:0,limited:0}
   const used=new Set()
-  let points=0,assisted=0,autonomous=0
+  const legacy=profile==='M11' && s.profile==='M11'
+  let points=0,assisted=0,autonomous=0,assistedSuccess=0,projected=0
   const rows=s.tasks.map(t=>{
     let result=t.result
     if(t.phase!=='CLOSED' && !s.owner && now>=s.end)
       result=t.attempt==='NONE'?'MISSED':'REVIEW'
     if(t.assisted)assisted++
-    if(['MATCH','RECOVERED'].includes(result)){
+    const limited=t.attribution==='limited'
+    if(limited){
+      result='REVIEW'
+      attribution.limited++
+      if(legacy && !t.correction && t.observed===t.before+2)projected+=2
+    }else if(['MATCH','RECOVERED'].includes(result)){
       if(!t.tx||used.has(t.tx)||!s.seen.includes(t.tx)||t.points!==2||
-        !Object.hasOwn(attribution,t.attribution)) result='NOT_VERIFIED'
+        !['direct','consistent'].includes(t.attribution) || !supported(s,t,now)) result='NOT_VERIFIED'
       else{
         used.add(t.tx)
         points+=t.points
         attribution[t.attribution]++
-        if(!t.assisted)autonomous++
+        if(t.assisted)assistedSuccess++
+        else autonomous++
       }
     }
     results[result]=(results[result]??0)+1
     return {day:t.day,result,assisted:!!t.assisted,
       observedBalance:t.observed??null,observedDelta:t.observed===undefined?null:t.observed-t.before,
-      attribution:['MATCH','RECOVERED'].includes(result)?t.attribution:'NOT_VERIFIED'}
+      verifiedPoints:['MATCH','RECOVERED'].includes(result)?2:0,
+      attribution:limited?'limited':['MATCH','RECOVERED'].includes(result)?t.attribution:'NOT_VERIFIED'}
   })
   const access=Object.values(s.access)
   const posts=access.filter(a=>a.op==='checkin').length
@@ -84,7 +105,8 @@ export function report(s,now,witness={}){
     Number.isSafeInteger(witness[key])&&witness[key]>=0?witness[key]:blank
   return {pilot:s.pilot,mandate:s.mandate,health:s.health,expired:now>=s.end,
     pendingClosure:now>=s.end&&!['STOPPED','COMPLETED'].includes(s.pilot),
-    rows,results,attribution,points,credited:used.size,assisted,denominator:7,
+    rows,results,attribution,profile:legacy?'M11_PROJECTION':'CONTRACT',
+    points:points+projected,verifiedPoints:points,credited:used.size,assisted,assistedSuccess,denominator:7,
     pcb09:witness.run===s.run && witness.assistanceComplete===true?autonomous:blank,
     debit:{post:posts,get:access.length-posts},calls:count('calls'),traffic:count('traffic'),
     receipts:count('receipts'),cpu:blank,cost:blank,withdrawable:blank}

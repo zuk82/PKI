@@ -28,7 +28,7 @@ for(const pages of [1,2]){
     const failed=[]
     for(let i=0;i<196;i++)if(await pilot(pages,minutes,i)!==7)failed.push(i)
     console.log({pages,minutes,pass:196-failed.length,failed})
-    assert.equal(failed.length,minutes===298?0:8)
+    assert.deepEqual(failed,minutes===298?[]:[0,29,58,87,116,145,174,...(minutes===313?[195]:[])])
     if(minutes===299)assert.ok(!failed.includes(195))
   }
 }

@@ -16,7 +16,7 @@ export function local() {
   }})})
 }
 export function fixture(store=local()){
-  const plan={mode:'SYNTHETIC',run:'demo',subject:'sample',release:'offline',version:8,
+  const plan={mode:'SYNTHETIC',profile:'M11',run:'demo',subject:'sample',release:'offline',version:8,
     first,pages:1,anchor:null,balance:0,finalDelay:0,last:0,approved:true,c1Final:true,
     oldOff:true,exclusive:true,terms:true,resetUTC:true,archives:true,independentCut:true,
     noReplay:true,free:true,cpuBound:true,identity:true,coverage:true,
@@ -53,5 +53,22 @@ export function fixture(store=local()){
   x.tick=(t,delay=0)=>{x.now=t+delay;return x.engine.tick(plan,t)}
   x.read=async()=>(await store.read()).state
   x.count=op=>x.calls.filter(q=>q.op===op).length
+  return x
+}
+
+// Synthetic bounds for the offline CONTRACT profile. No operational evidence.
+export function contractFixture(store,guardian) {
+  const x=fixture(store,guardian)
+  const row=()=>({guaranteed:true,arrivals:56,tail:1,other:[79000,3800000,60000,390000000],
+    rpc:100,duration:1000,reads:100,writes:100})
+  Object.assign(x.plan,{profile:'CONTRACT',capacity:Array.from({length:7},row),
+    calendar:{worker:250000,transit:50000,error:0,interval:86700000,wait:0,oneLoss:false,
+      bounded:true,finalFirst:true,burst:true,until:first+7*DAY},
+    envelope:{free:true,sharedBound:true,trafficBound:true,cpuMeasured:true,emergency:true,
+      storageBound:true,weekMeasured:true,adminIncluded:true,isolated:true,
+      before:1,after:1,until:first+8*DAY,admin:[row(),row()],
+      scripts:78,cron:3,classes:79,databases:7,d1Bytes:0,objectBytes:0,dedicatedBytes:0,
+      queries:0,internal:0,external:0,workerMs:8,objectMs:250,bodyBytes:131072,
+      journalBytes:16000000,logicalQueries:128,adminQueries:128}})
   return x
 }

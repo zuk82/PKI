@@ -1,51 +1,6 @@
-// Model murni dalam ms relatif terhadap H1 00.00 UTC. Tanpa transport.
-// Profil dasar sintetis. Semua argumen waktu adalah batas atas kecuali interval minimum.
 import assert from 'node:assert/strict'
-const minute=60000, day=1440*minute, step=15*minute, cycle=120000
-function check({pages:p, delay, last=-day, wait=0, interval=1445*minute,
-                lag=0, error=0, lost=[], daily=12, total=84, posts=1,
-                startOK=true, c1=true, utc=true, final=true, immediate=true}) {
-  const trace=[]
-  const block=(h,why)=>({result:'BLOCK',h,why,trace})
-  if(![1,2].includes(p)||![delay,wait,interval,lag,error,daily,total,posts].every(
-      x=>Number.isSafeInteger(x)&&x>=0&&x<=100*day)||!Number.isSafeInteger(last)||
-      last>=0||!startOK||!c1||!utc||!final) return block(0,'INPUT')
-  const gap=Math.max(interval,1445*minute)
-  if(error>450||lag>300000) return block(1,'CLOCK')
-  const bound=lag+error+cycle, end=6*day+645*minute
-  let r=null, used=0
-  for(let h=1;h<=7;h++) {
-    const base=(h-1)*day
-    let g=0, sent=false, why='NO_SLOT'
-    for(let i=0;i<28;i++){
-      const s=base+240*minute+i*step
-      if(lost.includes((h-1)*28+i)||s<wait)continue
-      if(r){
-        if(s<r.ready)continue
-        if(g+p+2>daily||used+p+2>total)return block(r.h,'R_GET')
-        g+=p+2; used+=p+2
-        trace[r.h-1].verify=s; r=null
-        continue
-      }
-      if(sent||i>=24)continue
-      if(s<last+gap){why='INTERVAL';continue}
-      if(posts<1)return block(h,'POST')
-      if(g+p+8>Math.min(daily,12)||used+p+8>Math.min(total,84))
-        return block(h,'B_GET')
-      last=s+bound
-      if(last+delay>end)return block(h,'H7_LIMIT')
-      sent=true
-      g+=p+2;used+=p+2
-      trace.push({h,slot:s,verify:null})
-      if(delay===0&&immediate){
-        g+=p+1;used+=p+1;trace[h-1].verify=s
-      }else r={h,ready:last+delay}
-    }
-    if(!sent)return block(h,why)
-  }
-  if(r)return block(r.h,'NO_R')
-  return {result:'PASS',trace,used}
-}
+import {check} from '../../D07/calendar.mjs'
+const minute=60000,day=1440*minute
 for(const pages of [1,2]){
   for(const minutes of [0,300,313,314,315,360,720]){
     const a={pages,delay:minutes*minute}

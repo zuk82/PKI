@@ -50,7 +50,7 @@ test('FIX-07 lost ACK without link, observed balance is not verified credit',asy
     coverage:true,epoch:old.epoch,expires:first+DAY,wait:0,access:old.open,
     cleared:old.blocks,noHiddenVeto:true}))
   await x.tick(slot+SLOT)
-  const s=await x.read(), r=report(s,x.now,{run:'demo',assistanceComplete:true})
+  const s=await x.read(), r=report(s,x.now,{run:'demo',assistanceComplete:true},'CONTRACT')
   assert.equal(r.rows[0].observedDelta,2)
   assert.ok(s.effect)
   assert.equal(x.count('checkin'),1)

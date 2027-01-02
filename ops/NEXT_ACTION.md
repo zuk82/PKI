@@ -114,3 +114,9 @@ Berikutnya — audit independen atas PD8 dan keputusan Dev Lead serta Owner. LOC
 Induk 35b769458b3fc3188829335e1d93872cde45d9f9. M11 4276455fed2cd7559d8530887a1f27b4ae8255de → M12 40cd28d5daeff8e03a72b51f41d99841757f4d5b → PD8 9c0207d8245920cf1b4c3affe315b5830f014106 → PD9. Tree D07 identik 7c1dc0156e3f426b2e76a774506bcb6866820911. Manifest PD8 2c1191e6f5917fa7f392ef8a4bf4ae9e2986652e284f5468e84b2556656f7641 9/9. D07 17/17, D05 17/17. Node 24.22.3, 204+140 lulus, D05 dan tiga skrip PD8 lulus. node --test D07/reconcile.test.mjs memberi 4 FAIL, 1 PASS. Pertama HELD pada 67 s setelah satu POST, pembanding 1 ms lulus. START mengabaikan profil, limited memberi 2 poin. Penjaga PD8 masih konseptual. Skrip loss.mjs berjalan terpisah.
 
 Berikutnya — perbaiki R, kredit, gerbang dan kontrak penjaga lalu uji ulang. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
+## PF2 · D07-PROD-FIX-3A92 · Perbaikan verifikasi, atribusi dan gerbang offline
+
+Induk 42d2da8488bd50d8396bd157cdd6bd3c7eec7007. FIX-03/04/05/06/07. 12/12 tes reconcile dan admission lulus. Tes RED limited kini meminta proyeksi CONTRACT eksplisit karena dua tes historis DL-05 memakai proyeksi M11. Pada pengulangan awal loss.mjs asumsi 188 untuk 299 pada M11 gagal. Setelah memisahkan ekspektasi, kedua profil M11 dari PD9 memberi 196/189/188, model konservatif 196/188/188. Selisih indeks 195 pada 299 menit. Batas 72.800 hanya untuk meter terpisah terbukti.
+
+Berikutnya — implementasikan kontrak STOP persisten dan uji lokal, lalu audit dan regresi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
