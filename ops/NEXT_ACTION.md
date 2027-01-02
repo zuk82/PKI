@@ -84,3 +84,9 @@ Verifikasi LOCAL_ONLY pada clone baru dari remote PD4. Tree D07-PROD e7e1dc2eeb8
 Auditor independen membekukan kriteria lalu menilai jaminan STOP, rollback, ketidakpastian waktu, atribusi, cakupan kedatangan dan kapasitas bersama. Kondisi D06 dan hasil C1 NOT_VERIFIED. Hak dan kontrak penyedia, kontrol operasional, CPU dan biaya nyata belum terbukti. Status audit desain tidak memberi izin produksi.
 
 Berikutnya — audit desain pada SHA PD4, tanpa implementasi atau aktivasi. D07 OFF, D06 BLOCK. CI NOT_EXECUTED, tanpa run/attempt.
+
+## PD6 · D07-PROD-REV-2B73 · Reproduksi M11 sesuai 14 profil
+
+Induk remote 1889f609279488640b7cdf17c56a6533856092de. [Audit](https://github.com/zuk82/PKI/blob/f5864d82ecaada0b71d52bb0435333fbbdcef490/records/D07-PROD-REVIEW-9A41.md). Node 24.22.3, skrip Dev Lead hanya menyesuaikan impor. Kegagalan pertama 314 menit satu halaman memberi 6 MATCH. Dua halaman 720 menit memberi 3. PD4 belum menjamin STOP setelah 16 kontrol biasa. Proksi docs menolak CONNECT 403.
+
+Berikutnya — simulasikan gerbang kalender dan cadangan STOP. LOCAL_ONLY, CI NOT_EXECUTED tanpa run atau attempt. D07 OFF, D06 BLOCK.

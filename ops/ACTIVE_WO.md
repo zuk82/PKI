@@ -1,3 +1,9 @@
+# WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73
+
+Mandat terkini Codex 2 setelah PD5. Revisi PD-DL-01, PD-DL-02 dan bukti P1–P8 pada branch yang sama. Dokumentasi dan reproduksi offline saja, diikuti verifikasi remote. Batas operasional tetap berlaku.
+
+## Riwayat
+
 # WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41
 
 Arsitek Integrasi Produksi, prioritas tinggi. Mandat langsung Owner, 2 Januari 2027 UTC. Ikuti [AGENTS](https://github.com/zuk82/PKI/blob/3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271/AGENTS.md) dan [estafet](https://github.com/zuk82/PKI/blob/3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271/ops/NEXT_ACTION.md) PKI-INFRA-001. Ikuti catatan di [NEXT_ACTION](NEXT_ACTION.md).
