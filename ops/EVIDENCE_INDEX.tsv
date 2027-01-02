@@ -10,3 +10,4 @@ M6	4299ee10218272688133168f961480c97f5ca62a+fix.test.mjs	LOCAL_ONLY	RED 50 FAIL 
 M7	D07	LOCAL_ONLY	GREEN 90 PASS + 49 PASS	-	-	node --test D07/*.test.mjs
 M8a	M7+bounds	LOCAL_ONLY	9 PASS 2 FAIL debit dan asumsi SEALED	-	-	node --test D07/bounds.test.mjs
 M8b	D07	LOCAL_ONLY	150 PASS x3 + baseline 140 PASS x3 + D05 PASS x3	-	-	lihat D07-FIX-RESULTS.md dan D07/README.md
+M9	e625d0edac019645fa522e74a5cd6dffffb765ac	LOCAL_ONLY	150 PASS + baseline 140 PASS + D05 PASS + 16 checksums	-	-	ops/D07-FIX-RESULTS.md

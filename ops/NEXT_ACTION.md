@@ -30,3 +30,9 @@ M6 remote 55ebe54a1e9c39a6c08f43159459d55254f00a2f. pilot.mjs memeriksa primer d
 ## M8 · Kandidat perbaikan D07-FIX-8B42
 
 M7 remote 1dab80b1f8dd842b3e031b99329a41b0edfde2cf. Perketat batas sebelum EXPOSED dan sesudah resume serta pencatatan LIMIT. Tambahkan 11 tes batas. Lihat [bukti](D07-FIX-RESULTS.md) untuk kegagalan pertama, koreksi dan biaya. Tiga putaran lengkap berturut-turut lulus. Berikutnya fetch M8 ke worktree bersih, cocokkan manifest, ulangi seluruh suite dan simpan SHA dalam M9. Tanpa merge atau aktivasi.
+
+## M9 · READY FOR INDEPENDENT RE-AUDIT
+
+WO-PKI-D07-FIX-001 · D07-FIX-8B42 · kandidat [e625d0edac019645fa522e74a5cd6dffffb765ac](https://github.com/zuk82/PKI/tree/e625d0edac019645fa522e74a5cd6dffffb765ac/D07). M8 diverifikasi dengan ls-remote dan fetch. Checkout baru bersih, 16/16 manifest, 150 tes D07 dan 140 baseline lulus, D05 lulus. M9 hanya memperbarui ops. Identitas M9 adalah commit yang menambahkan bagian ini. CI NOT_EXECUTED. Bukti LOCAL_ONLY.
+
+Dev Lead dan auditor berikutnya memeriksa [hasil RED/GREEN, biaya dan batas](D07-FIX-RESULTS.md) serta membandingkan M6 dengan M8. Fokus pada perubahan kontrol sesudah konfirmasi, bukti waktu hilang, konsistensi C1, finalitas tiap halaman dan pengakuan poin. Keputusan penerimaan oleh Dev Lead dan Owner. D07 OFF, D06 BLOCK. Tidak ada izin operasi, merge atau deploy.

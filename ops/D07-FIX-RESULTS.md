@@ -33,3 +33,16 @@ Jalankan `node D07/measure.mjs` pada M6 dan M8. Alat ukur menghitung first dan r
 Tambahan satu baca primer per akses dan 889 byte state akhir pada kedua skenario. Batas aplikasi tetap 12 GET dan satu POST per tanggal, 84 GET dan tujuh POST per pilot. Puncak dua halaman 75 dari acuan historis 1.000 kueri D1 per invokasi. Ini melampaui proyeksi aplikasi 42 di desain R4. Jangan mengandalkan proyeksi lama untuk persetujuan kuota. Persaingan, retry baca, penulisan ulang JSON, indeks dan beban akun bersama dapat menaikkan biaya. Belum ada pengukuran CPU produksi, baris tertagih, keamanan v2 saat beban puncak atau jaminan Rp0.
 
 Kendali, layanan, jam dan izin adalah fakta sintetis. Perubahan setelah pembacaan primer atau snapshot terakhir tetap dapat melintas. Untuk C1 minimal, link historis yang belum diarsipkan tidak dapat dibuktikan mundur. Finalitas global, izin akun, trafik fisik dan status C1 aktual belum terverifikasi. Lihat [kontrak kandidat](../D07/README.md). OFF tetap berlaku. D06 BLOCK untuk aktivasi tambahan.
+
+## Verifikasi M8 dari remote
+
+[Kandidat e625d0edac019645fa522e74a5cd6dffffb765ac](https://github.com/zuk82/PKI/tree/e625d0edac019645fa522e74a5cd6dffffb765ac/D07) memiliki tree D07 `57a0b5f203dee6196f9106790ac7660d50203901`. SHA-256 manifest `60436c5d8e75d1c5ec1af4fdd44645b0a0d6c7657f40348f9a32e91b38df7656`. Manifest 16/16 cocok. SHA-256 tes RED/GREEN `45bc164a9940f89bd47c86e36c90f095ac1ef96f734da70b03653abe171a89b5`. Git diff terhadap M6 kosong untuk tes RED/GREEN dan alat ukur. Empat berkas tes awal, D05 serta tests/ identik dengan 4299ee1.
+
+| Putaran lokal | D07 lulus/gagal | Baseline lulus/gagal | D05 |
+|---|---|---|---|
+| 1 | 150/0 | 140/0 | 17/17, verify lulus |
+| 2 | 150/0 | 140/0 | 17/17, verify lulus |
+| 3 | 150/0 | 140/0 | 17/17, verify lulus |
+| Fetch SHA M8 dan worktree baru, bersih sebelum dan sesudah | 150/0 | 140/0 | 17/17, verify lulus |
+
+Tidak ada tes dilewati atau dibatalkan. Jalankan perintah [reproduksi](../D07/README.md) dari akar checkout dengan Node 24 dan Miniflare 5.20261217.1. D07 mencakup 49 tes lama, 90 regresi identik dan 11 batas. Simulasi dengan restart setiap slot mencatat 196 kesempatan, 35 GET, 7 POST, 7 MATCH unik dan 14 poin sintetis. Jalur konkurensi emulator memiliki 29 kedatangan H1 termasuk duplikat. H8 tanpa akses baru. STOP, pemulihan, kehilangan balasan, penghalang pengulangan dan koreksi kredit diuji lokal. Tidak ada penilaian penerimaan oleh eksekutor.

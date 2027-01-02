@@ -8,3 +8,4 @@ D07	OFF	M5 READY FOR INDEPENDENT IMPLEMENTATION AUDIT	audit independen
 D07	OFF	M6 RED D07-FIX-8B42	perbaiki DL-01 sampai DL-05
 D07	OFF	M7 GREEN D07-FIX-8B42	batas dan kestabilan
 D07	OFF	M8 kandidat D07-FIX-8B42	verifikasi checkout remote
+D07	OFF	M9 READY FOR INDEPENDENT RE-AUDIT	Dev Lead dan Owner
