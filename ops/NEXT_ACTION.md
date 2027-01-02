@@ -108,3 +108,9 @@ Berikutnya — verifikasi clone remote dan ulangi reproduksi. LOCAL_ONLY, CI NOT
 Induk remote 9c0207d8245920cf1b4c3affe315b5830f014106. [Kandidat PD8](https://github.com/zuk82/PKI/tree/9c0207d8245920cf1b4c3affe315b5830f014106/D07-PROD) dan [cara reproduksi](../D07-PROD/D07-PROD-TEST-MATRIX.md). Clone baru bersih. Manifest 9/9, SHA-256 2c1191e6f5917fa7f392ef8a4bf4ae9e2986652e284f5468e84b2556656f7641. Tiga skrip diulang, hasil 14 profil M11 sesuai dan 8 BLOCK dalam model. STOP tanpa D1 dan hitungan tiga profil sesuai model. Diff dan pemeriksaan pola bersih. 42 kasus lama identik. Belum ada bukti runtime, C1, biaya dan izin. PD9 hanya ops.
 
 Berikutnya — audit independen atas PD8 dan keputusan Dev Lead serta Owner. LOCAL_ONLY, CI NOT_EXECUTED tanpa run atau attempt. D07 OFF, D06 BLOCK.
+
+## PF1 · D07-PROD-FIX-3A92 · Baseline PD9 dan RED
+
+Induk 35b769458b3fc3188829335e1d93872cde45d9f9. M11 4276455fed2cd7559d8530887a1f27b4ae8255de → M12 40cd28d5daeff8e03a72b51f41d99841757f4d5b → PD8 9c0207d8245920cf1b4c3affe315b5830f014106 → PD9. Tree D07 identik 7c1dc0156e3f426b2e76a774506bcb6866820911. Manifest PD8 2c1191e6f5917fa7f392ef8a4bf4ae9e2986652e284f5468e84b2556656f7641 9/9. D07 17/17, D05 17/17. Node 24.22.3, 204+140 lulus, D05 dan tiga skrip PD8 lulus. node --test D07/reconcile.test.mjs memberi 4 FAIL, 1 PASS. Pertama HELD pada 67 s setelah satu POST, pembanding 1 ms lulus. START mengabaikan profil, limited memberi 2 poin. Penjaga PD8 masih konseptual. Skrip loss.mjs berjalan terpisah.
+
+Berikutnya — perbaiki R, kredit, gerbang dan kontrak penjaga lalu uji ulang. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.

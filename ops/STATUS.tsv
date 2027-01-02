@@ -21,3 +21,4 @@ D07	OFF	PD6 Reproduksi M11 sesuai 14 profil	simulasikan gerbang kalender dan cad
 D07	OFF	PD7 Simulasi kalender dan cadangan darurat	selaraskan enam dokumen dan verifikasi ulang
 D07	OFF	PD8 Kandidat revisi kalender dan STOP	verifikasi clone remote dan ulangi reproduksi
 D07	OFF	PD9 READY FOR INDEPENDENT DESIGN RE-AUDIT	audit independen atas PD8 dan keputusan Dev Lead serta Owner
+D07	OFF	PF1 Baseline PD9 dan RED	perbaiki R, kredit, gerbang dan kontrak penjaga lalu uji ulang

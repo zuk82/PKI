@@ -1,3 +1,9 @@
+# WO-PKI-D07-PROD-FIX-003 · D07-PROD-FIX-3A92
+
+Owner melalui Dev Lead, eksekutor korektif. Branch codex/pki-d07-prod-fix-003 dari PD9. Rekonsiliasi FIX-01–07 pada D07 dan D07-PROD, tes terisolasi, audit mandiri dan bukti ops. Ikuti [PKI-INFRA-001](https://github.com/zuk82/PKI/blob/3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271/AGENTS.md). SHA tiap PF ialah commit pertama yang menambahkan ID di NEXT_ACTION. Kolom target menunjuk induk, waktu UTC dan tree tersedia melalui git show. Dev Lead dan Owner memutuskan penerimaan. Tanpa merge, CI, akses nyata, secret, v2, billing, Cron atau deploy. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
+## Riwayat mandat
+
 # WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73
 
 Mandat terkini Codex 2 setelah PD5. Revisi PD-DL-01, PD-DL-02 dan bukti P1–P8 pada branch yang sama. Dokumentasi dan reproduksi offline saja, diikuti verifikasi remote. Batas operasional tetap berlaku.
