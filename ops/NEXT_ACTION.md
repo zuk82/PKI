@@ -36,3 +36,7 @@ M7 remote 1dab80b1f8dd842b3e031b99329a41b0edfde2cf. Perketat batas sebelum EXPOS
 WO-PKI-D07-FIX-001 · D07-FIX-8B42 · kandidat [e625d0edac019645fa522e74a5cd6dffffb765ac](https://github.com/zuk82/PKI/tree/e625d0edac019645fa522e74a5cd6dffffb765ac/D07). M8 diverifikasi dengan ls-remote dan fetch. Checkout baru bersih, 16/16 manifest, 150 tes D07 dan 140 baseline lulus, D05 lulus. M9 hanya memperbarui ops. Identitas M9 adalah commit yang menambahkan bagian ini. CI NOT_EXECUTED. Bukti LOCAL_ONLY.
 
 Dev Lead dan auditor berikutnya memeriksa [hasil RED/GREEN, biaya dan batas](D07-FIX-RESULTS.md) serta membandingkan M6 dengan M8. Fokus pada perubahan kontrol sesudah konfirmasi, bukti waktu hilang, konsistensi C1, finalitas tiap halaman dan pengakuan poin. Keputusan penerimaan oleh Dev Lead dan Owner. D07 OFF, D06 BLOCK. Tidak ada izin operasi, merge atau deploy.
+
+## M10 · DL-06 RED
+
+WO-PKI-D07-FIX-002 · D07-FIX-6C21. HEAD awal remote M9 d0886bb3f458a16abb05abcb481ad2de8799ac26, D07 identik dengan M8 e625d0edac019645fa522e74a5cd6dffffb765ac. [Audit](https://github.com/zuk82/PKI/blob/703d51f4a39fbc54c0c80628b34112bcf50cc0ee/records/D07-REAUDIT-8B42.md). LOCAL_ONLY, CI NOT_EXECUTED. Pertama gagal SQLite B later, 2 POST kumulatif alih-alih 1. Fase R mengakui saldo 4 alih-alih menahan di 2. Dua batch RED (52 variasi dan 2 kasus C1) memberi 26 gagal. Jalankan node --test D07/history.test.mjs di M10. Berikutnya periksa semua baris sebelum memotong dan menyimpan acuan, lalu ulangi suite. OFF, D06 BLOCK.
