@@ -56,3 +56,23 @@ python3 D07-PROD/offline/budget.py
 ## Batas dan pemulihan
 
 Gunakan [kontrak bukti](../D07-PROD/D07-PROD-ARCHITECTURE.md), [aturan STOP](../D07-PROD/D07-PROD-SAFETY.md) dan [kesenjangan](../D07-PROD/D07-PROD-GAP.md). Tanpa tulis berhasil sebelum proses hilang, rollback serentak kedua basis atau pesan STOP yang tidak pernah mencapai penjaga, kontinuitas tidak dapat dibuktikan. UNKNOWN tetap berlaku, gunakan kendali administratif dan pencabutan penyedia. Jangan menganggap pelepasan Cron sebagai bukti drain. Tidak ada kebutuhan HP harian. Izin otomasi, identitas, reset, finalitas, kapasitas dan CPU akun bersama, durasi, harga dan pencabutan akses memerlukan verifikasi terpisah. Target Rp0 dipertahankan, biaya aktual NOT_VERIFIED.
+
+## RF7 · Pemeriksaan checkout kandidat dari GitHub
+
+[RF6 0226d1d35d3f0b7153742ac6bd4714285561f516](https://github.com/zuk82/PKI/commit/0226d1d35d3f0b7153742ac6bd4714285561f516) · tree b59570953688400363c2afd5a66174480fa306b2. Verifikasi ls-remote dan fetch ke FETCH_HEAD, checkout detached terpisah dan bersih sebelum serta sesudah pengujian. Tree D07 d3a3d8c78d14856a5db31fb2f9ed20d1ced88d1d dan D07-PROD 8260f2d0d5d6e7575f47f6313797e83e2ed94cb4. Tidak ada selisih terhadap PF7 di luar D07, D07-PROD dan ops. Worker, konfigurasi OFF dan skema tidak berubah. RF7 hanya memperbarui ops.
+
+| Pemeriksaan | Bukti LOCAL_ONLY |
+|---|---|
+| D07 | 26/26 berkas, SHA-256 manifest be34900d21b634c75d956697a60ed341f5a8a6cbbc1ebd0cc26e93ec1e4a2f06 |
+| D07-PROD | 10/10 berkas, SHA-256 manifest 93a82462b825497af7dc650f9b0f3ec3e209cb8ad9dd828c92a4320adf63b4ad |
+| D05 | 17/17 dan 6/6 pada verification. PASS OFF, Normal, Recovery, STOP |
+| D07 dan baseline | 324/324 dan 140/140 PASS, nol gagal, skip, batal dan todo |
+| Tambahan lintas profil | 18/18 PASS. Ulangi contractFixture dengan 1/2 halaman, finalDelay 0/1/60.000 ms, calendar.error 0/1/450 ms, restart setiap slot, halaman pertama kosong bila dua halaman. Semua 7 POST, 14 poin sintetis, H8 OFF |
+| Miniflare D1 | Tanpa saksi puncak 57/75 SQL, total 777/903, body 26.747/32.956 byte. Dengan saksi puncak 84/110 SQL, total 1.344/1.526, body 28.020/34.229 byte |
+| DO SQLite | Normal 276/53 dan 360/69, stres 510/170 dan 666/222, pasangan 537/179 dan 693/231, LIMIT 39/13, kontrol ke-17 1/0, STOP dan ulang masing-masing 4/1 |
+| Reproduksi, kalender dan anggaran | 14 jejak dengan nama status utuh, 8 BLOCK model. Tabel historis dan FIX-004 diperiksa terpisah. Seluruh 52 ID unik terpetakan. Profil 76/77 RPC menyisakan 53.344/53.088 tulis gabungan |
+| Kehilangan satu slot | 1.176 simulasi SQLite. Pada masing-masing profil, 298/299/313 menit memberi 196/189/188 keberhasilan dari 196. Keterlambatan awal 300.000/300.001 ms memberi 7/6 MATCH dengan finalDelay 300 menit. H8 OFF |
+
+Model START memberi 196/188/188 pada kondisi pembanding. Saat 299 menit dan indeks 195 hilang, mesin waktu ideal dapat menyelesaikan R lebih awal. Model tetap BLOCK karena margin siklus 120 detik. Angka 298 bukan batas universal. Semua enam catatan pengukuran D1 dan DO pada RF6 identik dengan RF4. Periksa SHA RF7 melalui head remote dan induknya RF6 pada [riwayat branch](https://github.com/zuk82/PKI/commits/codex/pki-d07-prod-fix-004).
+
+**READY FOR INDEPENDENT RE-AUDIT** untuk kandidat offline RF6. Auditor dapat membekukan SHA RF6 dan mengulang RED serta GREEN secara terpisah. Status ini tidak membuka gerbang produksi.
