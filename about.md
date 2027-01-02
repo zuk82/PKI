@@ -40,3 +40,7 @@ Kode dan log bawaan yang diwarisi cabang ini mengikuti kandidat. Log RC2 bukan b
 ## D07 · Keputusan terkini setelah M12
 
 [Audit ulang 6C21](records/D07-REAUDIT-6C21.md) · [Bukti tetap](https://github.com/zuk82/PKI/blob/e2185ed0213d8686a1a50c1b7b26b1009700c08e/records/D07-REAUDIT-6C21.md). **DL-01 hingga DL-06 selesai dalam simulasi offline.** Dev Lead menerima perbaikan teknis M11. Menunggu keputusan Owner atas kandidat offline. Sebelum pilot, periksa status C1 dan Cron D06 secara baca-saja serta syarat operasional lain. D07 tetap OFF dan aktivasi tambahan D06 BLOCK.
+
+## D07 · Integrasi produksi setelah PD5
+
+[Audit desain Dev Lead 9A41](records/D07-PROD-REVIEW-9A41.md) · [Bukti tetap](https://github.com/zuk82/PKI/blob/e2ddde3b7814eb82f4351e4a9d8a848ba1b91928/records/D07-PROD-REVIEW-9A41.md). **REVISE terbatas.** Pertahankan topologi dan penerimaan teknis M11 offline. Sebelum pilot, buktikan kelayakan kalender 7/7, tetapkan cadangan STOP dan lengkapi bukti penyedia. Berikutnya revisi dokumen dan audit independen G0. C1 belum terverifikasi. D07 OFF dan aktivasi tambahan D06 BLOCK.
