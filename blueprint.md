@@ -9,7 +9,7 @@ MUSE ditujukan untuk menemukan peluang whitelist sebelum dan sesudah kontrak ter
 Sinyal berizin → identitas sumber dan proyek → kampanye dan fase → revisi serta bukti negatif → validasi waktu, harga dan syarat → izin metode → laporan pemilik. Bukti yang belum cukup menahan keputusan. Kegagalan RPC tidak membuktikan kontrak belum terbit. Pembatalan atau konflik harus bertahan meskipun urutan kedatangan berubah.
 
 - **Mode A** menargetkan pendaftaran otonom dengan alamat publik. Perlu izin eksplisit proyek dan platform untuk metode yang sama, mandat pemilik dan bukti hasil. UNKNOWN ditahan, FORBIDDEN diblokir. Biaya pendaftaran, platform dan mint harus nol tanpa deposit. Gas mint mendatang dilaporkan terpisah.
-- **Mode B** menandai tugas sosial sebagai B_PENDING. Modul N ditunda.
+- **Mode B** menandai tugas sosial sebagai B_PENDING. Setelah evaluasi pilot D07, [Social Quest Adapter](records/SQ-01.md) direncanakan untuk NFT Ink dan testnet. MUSE dapat memakai kembali izin resmi yang masih berlaku agar pemilik tidak perlu login untuk setiap tugas. Otomatisasi memerlukan izin platform, proyek dan pemilik. Status OFF. Modul N ditunda.
 - **Mode C** menyajikan informasi dan alasan penahanan. Pemberitahuan eksternal belum diaktifkan.
 
 ASSIST dan AUTO adalah tingkat izin tindakan. Tidak ada kewenangan transaksi, penyimpanan rahasia wallet atau penandatanganan. STOP dan perubahan epoch tetap mengikat.
