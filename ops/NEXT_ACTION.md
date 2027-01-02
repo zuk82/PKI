@@ -74,3 +74,13 @@ Berikutnya — lengkapi migrasi, kendali Owner dan manifest. D07 OFF, D06 BLOCK.
 PD3 remote 9c92b8118266d19ccda4228fc5e9f305c4102548. [Serah terima](../D07-PROD/D07-PROD-HANDOFF.md) dan [manifest](../D07-PROD/SHA256SUMS.txt). Gerbang kapasitas menyertakan sensitivitas retry baca D1. Pemeriksaan awal pola panjang menandai jalur URL sumber GitHub. Setelah inspeksi dan koreksi pola pemisah, tidak ada indikasi rahasia pada perubahan. LOCAL_ONLY, 70 tautan unik dicocokkan ke berkas atau sumber Git resmi, manifest enam dokumen dan perhitungan sesuai. Tanpa akses produksi.
 
 Berikutnya — fetch kandidat ke checkout bersih dan verifikasi paket. D07 OFF, D06 BLOCK. CI NOT_EXECUTED, tanpa run/attempt.
+
+## PD5 · D07-PROD-DESIGN-9A41 · READY FOR INDEPENDENT DESIGN AUDIT
+
+[Kandidat PD4](https://github.com/zuk82/PKI/tree/1766e5e7814d89c694d7f75084d615bb500a3068/D07-PROD) 1766e5e7814d89c694d7f75084d615bb500a3068 dari M12. [Mulai dari arsitektur](../D07-PROD/D07-PROD-ARCHITECTURE.md) dan [gerbang serah terima](../D07-PROD/D07-PROD-HANDOFF.md). SHA PD5 ialah commit yang menambahkan catatan ini, hanya ops.
+
+Verifikasi LOCAL_ONLY pada clone baru dari remote PD4. Tree D07-PROD e7e1dc2eeb8ecc6693bf24d2cc5f30c37d3136ce. Jalankan `(cd D07-PROD && sha256sum --check --strict SHA256SUMS.txt)`. Enam dokumen cocok. SHA-256 manifest 6204a45a211cf56247574f44c7705636f4815d759e29cf200d6e65165c75ffbd. Hitung ulang tiga profil harian dan mingguan sesuai. 42 ID matriks unik, belum dijalankan. 72 tautan unik pada perubahan PD4 cocok terhadap path lokal atau repositori resmi. Perbandingan M12 hanya tujuh artefak dan empat dokumen ops. Diff bersih dan pemeriksaan pola tidak menemukan indikasi data sensitif.
+
+Auditor independen membekukan kriteria lalu menilai jaminan STOP, rollback, ketidakpastian waktu, atribusi, cakupan kedatangan dan kapasitas bersama. Kondisi D06 dan hasil C1 NOT_VERIFIED. Hak dan kontrak penyedia, kontrol operasional, CPU dan biaya nyata belum terbukti. Status audit desain tidak memberi izin produksi.
+
+Berikutnya — audit desain pada SHA PD4, tanpa implementasi atau aktivasi. D07 OFF, D06 BLOCK. CI NOT_EXECUTED, tanpa run/attempt.
