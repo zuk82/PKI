@@ -3,3 +3,5 @@ M1	D07	LOCAL_ONLY	3 PASS	-	-	node --test D07/contracts.test.mjs
 M2	D07	LOCAL_ONLY	29 PASS	-	-	node --test D07/*.test.mjs
 M3a	M2+emulator.test.mjs	LOCAL_ONLY	FAIL n=28/29 contention	-	-	node --test D07/emulator.test.mjs
 M3b	D07	LOCAL_ONLY	30 PASS	-	-	node --test D07/*.test.mjs
+M4a	D07	LOCAL_ONLY	48 PASS 1 FAIL saldo emulator	-	-	node --test D07/*.test.mjs
+M4b	D07	LOCAL_ONLY	49 PASS x3	-	-	node --test D07/*.test.mjs

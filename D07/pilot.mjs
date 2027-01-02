@@ -28,7 +28,7 @@ function settle(s,now) {
     if(t.attempt==='NONE') {
       if(now>=t.day+10*HOUR) close(t,'MISSED')
     } else if(s.pilot==='STOPPED'||now>=s.end-DAY+11*HOUR ||
-      t.round>=3||t.reserve<3||s.wait>s.end-DAY+10*HOUR+3*SLOT) review(s,t)
+      t.round>=3||t.reserve<3||Math.max(s.wait,t.ready??0)>s.end-DAY+10*HOUR+3*SLOT) review(s,t)
   }
   if(now>=s.end && s.pilot!=='STOPPED') {
     s.pilot='COMPLETED'
@@ -48,10 +48,10 @@ function hold(s,why,terminal=false) {
 }
 function healthy(s,control,now) {
   const h=control.status()
-  return h.live===true && h.continuous===true && h.capacity===true &&
+  return control.retired(s.run)===false && h.live===true && h.continuous===true && h.capacity===true &&
     h.run===s.run && h.release===s.release && h.subject===s.subject &&
     h.version===s.version && !h.stopped && safe(now) && now<s.end &&
-    h.safeClock===true && h.expires>now && safe(h.missing)
+    h.stopped===false && h.safeClock===true && safe(h.expires) && h.expires>now && safe(h.missing)
 }
 
 // The harness supplies a private synthetic control journal, clock and simulated
@@ -59,18 +59,20 @@ function healthy(s,control,now) {
 export function simulator(store,control,clock,respond,hook=()=>{}) {
   async function start(plan) {
     if(plan?.mode!=='SYNTHETIC' || !safe(plan.first) || plan.first%DAY ||
-      plan.first<=clock() || !capacity(plan.capacity) ||
+      plan.first<=clock() || !safe(plan.first+7*DAY) || !safe(clock()) || !capacity(plan.capacity) ||
       !['approved','c1Final','oldOff','exclusive','terms','resetUTC','archives','independentCut','noReplay','free','cpuBound','identity','coverage'].every(k=>plan[k]===true) ||
       ![plan.run,plan.subject,plan.release].every(x=>typeof x==='string'&&/^[a-z0-9_-]{1,32}$/.test(x)) ||
-      !safe(plan.version)|| ![1,2].includes(plan.pages) || !safe(plan.balance) ||
+      (plan.anchor!==null && !/^[a-zA-Z0-9_-]{1,64}$/.test(plan.anchor??'')) || !safe(plan.version)|| ![1,2].includes(plan.pages) || !safe(plan.balance) ||
       !safe(plan.last)|| plan.last>=plan.first || !safe(plan.finalDelay)) return 'OFF'
     return store.change(s=>{
+      if(s.conflict)return
+      if(s.legacy && (s.legacy.subject!==plan.subject||s.legacy.last!==plan.last||s.legacy.balance!==plan.balance||s.legacy.anchor!==plan.anchor))return
       if(s.run && (s.subject!==plan.subject || s.end>plan.first || s.pilot!=='COMPLETED' ||
           s.blocks.length || s.effect || s.open || s.retired.includes(plan.run))) return
       const end=plan.first+7*DAY
       const candidate={...plan,end}
-      if(!healthy(candidate,control,clock()) || control.status().expires<end) return
-      if(s.run && (s.anchor!==plan.anchor || s.balance!==plan.balance)) return
+      if(control.retired(plan.run)!==false || !healthy(candidate,control,clock()) || control.status().expires<end) return
+      if(s.run && (plan.archiveConfirmed!==true||s.anchor!==plan.anchor || s.balance!==plan.balance)) return
       Object.assign(s,{...candidate,epoch:(s.epoch??0)+1,pilot:'READY',health:'OK',mandate:'VALID',
         tasks:Array.from({length:7},(_,i)=>({id:plan.run+'_'+i,day:plan.first+i*DAY,
           phase:'WAITING',attempt:'NONE',result:'UNCHECKED',g:0,b:0,round:0,reserve:0})),
@@ -84,7 +86,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
   async function stop(run) {
     control.cut(run)
     return store.change(s=>{
-      if(s.run!==run||s.pilot==='STOPPED') return
+      if(!s.run||s.run!==run||s.pilot==='STOPPED') return
       hold(s,'STOP',true)
       settle(s,clock())
       return true
@@ -95,10 +97,10 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
     return store.change(s=>{
       const now=clock(), t=pending(s)
       if(s.pilot!=='PAUSED'||s.blocks.includes('STOP')||s.effect&&!t ||
-        proof?.owner!==true||proof.review!==true||proof.run!==s.run||proof.epoch!==s.epoch||
+        proof?.authenticated!==true||proof.subject!==s.subject||proof.release!==s.release||proof.version!==s.version||proof.owner!==true||proof.review!==true||proof.run!==s.run||proof.epoch!==s.epoch||
         proof.official!==true||proof.drained!==true||proof.coverage!==true||
         proof.expires<=now||!safe(proof.expires)||!safe(proof.wait)||
-        !s.blocks.every(x=>proof.cleared?.includes(x)) ||
+        !Array.isArray(proof.cleared)||!s.blocks.every(x=>proof.cleared.includes(x)) ||
         (s.blocks.includes('LIMIT')&&dayOf(now)<=s.blockDay) ||
         !healthy(s,control,now)) return
       if(s.open) {
@@ -106,13 +108,14 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         s.access[s.open].reconciled=true
         s.open=null
       }
-      if(t?.result==='REVIEW') return
+      if(t && t.reserve<s.pages+2) {review(s,t);return false}
       s.wait=Math.max(s.wait,proof.wait)
       s.epoch++
       s.until=proof.expires
       s.blocks=[]
       s.pilot='READY'
       s.onlyR=!!s.effect
+      for(const task of s.tasks)if(task.phase!=='CLOSED')task.assisted=true
       s.health='OK'
       s.mandate='VALID'
       return true
@@ -127,13 +130,13 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
     let job
     try {
       const ordinal=await store.admit(day,release)
-      if(!safe(ordinal)||!ordinal)return 'HELD'
+      if(!safe(ordinal)||!ordinal){control.cut(release.run);return 'HELD'}
       job=await store.change(s=>{
         if(!s.run || s.run!==release.run || s.first!==release.first || s.release!==release.release) return
         const n=counters(s,day)
         check(n.n>=ordinal)
         const deny=reason=>{hold(s,reason);return {exit:reason}}
-        if(control.status().stopped) {
+        if(control.status().stopped || control.retired(s.run)) {
           hold(s,'STOP',true)
           settle(s,began)
           return {exit:'STOPPED'}
@@ -155,6 +158,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         const r=pending(s),t=r??s.tasks.find(x=>x.day===day)
         if(!t||t.phase==='CLOSED') return idle
         if(r) {
+          if(r.reserve<s.pages+2){review(s,r);return idle}
           if(slot<r.ready || n.g+r.reserve>12) return idle
         } else {
           if(s.effect||s.onlyR||slot>=day+10*HOUR||slot<s.last+86700000||n.p||
@@ -167,7 +171,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         s.lease=began+180000
         s.pilot='ACTIVE'
         if(!r)t.phase='WAITING'
-        return {id:t.id,r:!!r,epoch:s.epoch,version:s.version,pages:s.pages,
+        return {id:t.id,r:!!r,finalDelay:s.finalDelay,epoch:s.epoch,version:s.version,pages:s.pages,
           anchor:s.anchor,balance:s.balance,subject:s.subject}
       })
       if(!job||job.exit) return job?.exit??'OFF'
@@ -176,7 +180,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
       const end=()=>Math.min(began+120000,slot+SLOT,day+(phase==='R'?11:10)*HOUR)
       function guard(s,remaining=10000) {
         const now=clock()
-        check(s.owner===owner && s.epoch===job.epoch && s.pilot==='ACTIVE' &&
+        check(s.run===release.run && s.mandate==='VALID' && s.owner===owner && s.epoch===job.epoch && s.pilot==='ACTIVE' &&
           healthy(s,control,now) && s.daily[day].n+control.status().missing<56 &&
           now>=began && now+remaining<Math.min(end(),s.until??s.end,control.status().expires) &&
           (identity===null || now+remaining<=identity+90000))
@@ -189,7 +193,8 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         const pre=control.authorize({...challenge,stage:'pre'})
         check(validProof(pre,{...challenge,stage:'pre'},clock(),clock()+10000))
         await store.change(s=>{
-          guard(s)
+          const minimum=op==='identity'?job.pages+2:op==='history'?job.pages-page+2:1
+          guard(s,minimum*10000)
           const t=get(s),n=s.daily[day]
           check(!s.open && (op==='identity'||identity!==null))
           if(post) {
@@ -222,8 +227,10 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           guard(s)
           const a=s.access[key]
           check(s.open===key&&a.state===from&&!a.consumed)
-          if(next==='EXPOSED') a.state=next
-          else a.consumed=true
+          if(post)check(s.effect===job.id && get(s).post===key)
+          if(op==='checkin' && next==='EXPOSED') s.last=clock()+10000
+          if(next==='EXPOSED') {a.state=next;a.exposed=clock()}
+          else {a.consumed=true;a.authorized=clock();a.nonce=request.nonce}
           return true
         })
         await transition('DEBIT','EXPOSED')
@@ -236,14 +243,23 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         await hook('CONFIRMED',op,key)
         const at=clock()
         check(at>=start && at-start+450<=2000 && proof.expires>at+8000 &&
-          control.status().live && !control.status().stopped && control.status().safeClock &&
+          control.status().live===true && control.status().stopped===false && control.status().safeClock===true &&
+          control.status().continuous===true && control.status().capacity===true &&
           control.status().version===job.version)
-        const response=await respond(Object.freeze({op,page,key,day,task:job.id,phase}))
+        let timer
+        const timeout=new Promise((_,reject)=>{
+          timer=setTimeout(()=>reject(Error('TIMEOUT')),8000)
+        })
+        let response
+        try {
+          response=await Promise.race([respond(Object.freeze({op,page,key,day,task:job.id,phase})),timeout])
+        } finally { clearTimeout(timer) }
         const received=clock()
         check(received>=at && received-at<=8000)
         await hook('RESPONSE',op,key)
+        check(Number.isInteger(response.status))
         const retry=response.status===429 || (response.status>=500&&response.status<600)
-        if(retry)check(response.noVeto===true && safe(response.delay) && response.delay<=Number.MAX_SAFE_INTEGER-received)
+        if(retry)check(response.noVeto===true && safe(response.delay) && response.delay<=Number.MAX_SAFE_INTEGER-clock())
         else check(response.status===200)
         const data=retry?null:validate(op,response.body,job.subject)
         await store.change(s=>{
@@ -253,11 +269,12 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           a.state='SEALED'
           a.status=response.status
           a.at=received
+          if(post){t.sent=at;s.last=at}
           s.open=null
           if(retry){
             const delay=(phase==='R'?t.round:t.b)>1&&!post?2*SLOT:SLOT
             s.wait=Math.max(s.wait,clock()+Math.max(delay,response.delay))
-            if(post){t.attempt='UNCERTAIN';t.ready=s.wait}
+            if(post){t.attempt='UNCERTAIN';t.ready=Math.max(s.wait,clock()+s.finalDelay)}
             else if(phase==='B')t.phase='DEFERRED'
             s.health='DEGRADED'
             s.owner=null
@@ -320,23 +337,36 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           t.ready=clock()+s.finalDelay
           if(s.finalDelay)s.owner=null
         }))return 'DEFERRED'
-        if(release.finalDelay)return 'DEFERRED'
+        if(job.finalDelay)return 'DEFERRED'
         phase='R'
         first=true
       }
       await sweep()
       return 'PROCESSED'
     } catch {
+      if(!job)control.cut(release.run)
       try {
         await store.change(s=>{
           if(s.run!==release.run||s.owner!==owner)return
+          if(control.status().stopped)return hold(s,'STOP',true)
+          const t=s.tasks.find(t=>t.id===job.id)
+          if(t && t.attempt==='NONE' && t.b) s.wait=Math.max(s.wait,clock()+(t.b===1?SLOT:2*SLOT))
+          if(t && t.round) s.wait=Math.max(s.wait,clock()+(t.round===1?SLOT:2*SLOT))
           return hold(s,'UNCERTAIN')
         })
       } catch { control.cut(release.run) }
       return 'HELD'
     }
   }
-  return {start,tick,stop,resume,async finalize(){
+  // Retire externally before any synthetic restore. A stale primary cannot
+  // erase this decision. No restore/deploy operation exists in this candidate.
+  async function retire(run,proof) {
+    await stop(run)
+    if(proof?.run!==run || !['authenticated','off','cut','drained','archived']
+        .every(k=>proof[k]===true))return false
+    return control.retire(run)===true
+  }
+  return {start,tick,stop,resume,retire,async finalize(){
     return store.change(s=>{
       if(!s.run||clock()<s.end)return
       if(s.owner)hold(s,'ORPHAN')

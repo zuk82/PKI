@@ -26,9 +26,12 @@ export function ledger(db) {
     async change(fn) {
       for (let i=0;i<16;i++) {
         const {version,state}=await read()
+        const before=JSON.stringify(state)
         const result=fn(state)
         if (result===undefined) return
         const body=JSON.stringify(state)
+        // An idle participant has no write to race with the active owner.
+        if(body===before && result?.exit==='IDLE')return result
         if (new TextEncoder().encode(body).length>1500000) throw Error('storage')
         const statement=version===0 ?
           primary().prepare('INSERT OR IGNORE INTO d07_state VALUES(1,1,?)').bind(body) :

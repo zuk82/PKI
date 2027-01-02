@@ -22,9 +22,11 @@ export function fixture(store=local()){
     noReplay:true,free:true,cpuBound:true,identity:true,coverage:true,
     capacity:Array.from({length:7},()=>({other:[79000,3900000,75000,390000000],arrivals:28,tail:1,guaranteed:true}))}
   const health={run:plan.run,subject:plan.subject,release:plan.release,version:8,
-    live:true,continuous:true,capacity:true,safeClock:true,missing:0,expires:first+8*DAY}
+    stopped:false,live:true,continuous:true,capacity:true,safeClock:true,missing:0,expires:first+8*DAY}
   const x={plan,health,store,now:first-1000,calls:[],rows:[],balance:0,events:[]}
-  const control={status:()=>health,cut(run){
+  const retired=new Set()
+  const control={status:()=>health,retired:run=>retired.has(run),
+    retire(run){retired.add(run);return true},cut(run){
     if(run===health.run) {health.stopped=true;x.events.push(['cut',x.now])}
   },authorize(req){
     x.events.push([req.stage,req.key,x.now])
