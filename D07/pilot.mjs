@@ -53,17 +53,21 @@ function extendReady(t,a,bound) {
   t.ready=Math.max(t.ready??0,bound)
   a.notBefore=t.ready
 }
+function intactDeadline(s,t,a) {
+  return a?.op==='checkin' && a.task===t.id && safe(t.debitAt) &&
+    safe(s.finalDelay) && a.delay===s.finalDelay && safe(t.ready) &&
+    t.ready===a.notBefore && t.ready>=t.debitAt+(a.delay?10000+a.delay:0)
+}
 function validReady(s,t) {
   const a=s.access[t.post]
-  return a?.op==='checkin' && a.task===t.id && safe(t.debitAt) && safe(a.exposed) &&
-    a.exposed>=t.debitAt && safe(s.finalDelay) && a.delay===s.finalDelay &&
-    safe(t.ready) && t.ready===a.notBefore &&
-    t.ready>=a.exposed+(a.delay?10000+a.delay:0)
+  return intactDeadline(s,t,a) &&
+    ['EXPOSED','SEALED'].includes(a.state) && safe(a.exposed) &&
+    a.exposed>=t.debitAt && t.ready>=a.exposed+(a.delay?10000+a.delay:0)
 }
 function healthy(s,control,now,h=control.status()) {
   return control.retired(s.run)===false && h.live===true && h.continuous===true && h.capacity===true &&
     h.run===s.run && h.release===s.release && h.subject===s.subject &&
-    h.version===s.version && !h.stopped && safe(now) && now<s.end &&
+    h.version===s.version && safe(now) && now<s.end &&
     h.stopped===false && h.safeClock===true && safe(h.expires) && h.expires>now && safe(h.missing)
 }
 
@@ -252,7 +256,8 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           guard(s)
           const a=s.access[key]
           check(s.open===key&&a.state===from&&!a.consumed)
-          if(post)check(s.effect===job.id && get(s).post===key)
+          if(post)check(s.effect===job.id && get(s).post===key &&
+            (from==='DEBIT'?intactDeadline(s,get(s),a):validReady(s,get(s))))
           if(next==='EXPOSED') {
             a.state=next
             a.exposed=clock()
@@ -311,7 +316,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         await store.change(s=>{
           guard(s,0)
           const t=get(s),a=s.access[key]
-          check(s.open===key&&a.consumed)
+          check(s.open===key&&a.consumed&&(!post||validReady(s,t)))
           a.state='SEALED'
           a.status=response.status
           a.at=received
@@ -403,6 +408,10 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         await store.change(s=>{
           if(s.run!==release.run||s.owner!==owner)return
           if(control.status().stopped)return hold(s,'STOP',true)
+          if(s.daily[day].n+control.status().missing>=56) {
+            s.blockDay=day
+            return hold(s,'LIMIT')
+          }
           const t=s.tasks.find(t=>t.id===job.id)
           // Preserve actual call time if this owner survives a response
           // fault. A true crash may leave only the authorization lower bound.

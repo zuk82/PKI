@@ -26,3 +26,7 @@ Pada checkout 4299ee1 dengan tambahan fix.test.mjs, 50 gagal sesuai reproduksi d
 ## M7 · D07-FIX-8B42 · GREEN
 
 M6 remote 55ebe54a1e9c39a6c08f43159459d55254f00a2f. pilot.mjs memeriksa primer dan satu snapshot sebelum transport, mengikat waktu tunggu persisten dan memisahkan debit dari waktu kirim. baseline.mjs membandingkan bukti acuan, pilot menggabungkan finalitas seluruh halaman. evidence.mjs menyimpan fakta impor opsional dan memisahkan observasi saldo dari atribusi. Regresi M6 identik lulus 90/90, 49 tes semula lulus tanpa perubahan. Berikutnya batas waktu dan konfirmasi hilang, pengukuran lokal, pengulangan suite serta checkout remote. LOCAL_ONLY. D07 OFF, D06 BLOCK.
+
+## M8 · Kandidat perbaikan D07-FIX-8B42
+
+M7 remote 1dab80b1f8dd842b3e031b99329a41b0edfde2cf. Perketat batas sebelum EXPOSED dan sesudah resume serta pencatatan LIMIT. Tambahkan 11 tes batas. Lihat [bukti](D07-FIX-RESULTS.md) untuk kegagalan pertama, koreksi dan biaya. Tiga putaran lengkap berturut-turut lulus. Berikutnya fetch M8 ke worktree bersih, cocokkan manifest, ulangi seluruh suite dan simpan SHA dalam M9. Tanpa merge atau aktivasi.
