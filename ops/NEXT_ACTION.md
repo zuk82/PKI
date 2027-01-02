@@ -132,3 +132,9 @@ Berikutnya — perluas uji batas, anggaran dan matriks, audit mandiri. LOCAL_ONL
 Induk d098879c6298e5c03b55b1e3f2d917203578c2cc. 276/276 D07 termasuk 204 asli identik dengan M11 dan 72 tambahan. Baseline 140/140, D05 OFF, Normal, Recovery dan STOP lulus. Tambah kontrak tujuh hari, 67 detik di D1 serta jurnal SQLite dengan restart per slot. Belum bukti runtime produksi.
 
 Berikutnya — audit mandiri pada sisa identitas antarhalaman, keutuhan laporan dan transit Worker. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
+## PF5 · D07-PROD-FIX-3A92 · Audit mandiri dan koreksi tambahan
+
+Induk f403e2085ebbcc8afc52f2aee663e859d396d37a. Pada PF4 dengan tiga tes audit boundaries baru didapat HELD akibat jeda antarhalaman, 2 poin saat waktu transaksi hilang di proyeksi dan PROCESSED ketika transit diabaikan. Ketiganya diperbaiki. Tambah uji lag gabungan, kuota, jam, segel, 55–57 serentak, metode ditolak dan status shutdown. 286/286 D07 lulus termasuk 204 asli. Ukur puncak D1 84/110 dengan pengikat jurnal, 57/75 tanpa. Tes ini belum audit independen.
+
+Berikutnya — finalisasi dokumen, evaluasi 52 kasus, ulang pada kandidat bersih. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.

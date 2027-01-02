@@ -49,7 +49,7 @@ export function ledger(db,observer) {
         const body=JSON.stringify(state)
         // An idle participant has no write to race with the active owner.
         if(body===before && result?.exit==='IDLE')return result
-        if (new TextEncoder().encode(body).length>1500000) throw Error('storage')
+        if (new TextEncoder().encode(body).length>(state.profile==='CONTRACT'?131072:1500000)) throw Error('storage')
         if(observer)await begin({version,state:JSON.parse(before)})
         const statement=version===0 ?
           primary().prepare('INSERT OR IGNORE INTO d07_state VALUES(1,1,?)').bind(body) :

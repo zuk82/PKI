@@ -55,7 +55,7 @@ export function fixture(store=local(),guard){
   x.restart=()=>{x.engine=simulator(store,control,()=>x.now,respond,(...args)=>x.hook?.(...args))}
   x.restart()
   x.start=()=>x.engine.start(plan)
-  x.tick=(t,delay=0)=>{x.now=t+delay;return x.engine.tick(plan,t)}
+  x.tick=(t,delay=0,transit=0)=>{x.now=t+delay+transit;return x.engine.tick(plan,t,t+delay)}
   x.read=async()=>(await store.read()).state
   x.count=op=>x.calls.filter(q=>q.op===op).length
   return x

@@ -92,14 +92,19 @@ export function credit(task,rows,balance,final,now,seen) {
   // The offline clock and provider use the same integer millisecond axis.
   // Without recorded handoff, only a matching direct link can bridge the gap.
   const earliest=integer(task.sent)?task.sent:task.authorized
-  if(rows.length!==1 || !integer(earliest) ||
+  if(rows.length!==1 || !integer(task.clockError) || !integer(earliest) || !integer(now) ||
+    !id(tx.id) || !integer(tx.time) || !integer(task.before) || !integer(balance) ||
+    !integer(task.day) || !id(task.post) || !integer(task.authorized) ||
+    earliest<task.authorized || !integer(tx.period) || tx.amount!==2 ||
     (!integer(task.sent) && tx.link!==task.post) || seen.includes(tx.id) || tx.period!==task.day ||
-    tx.time<earliest || tx.time>now || tx.time>=task.day+DAY ||
+    tx.time<earliest || tx.time>now ||
+    (tx.link===null && (tx.time<earliest+task.clockError || tx.time+task.clockError>now)) || tx.time>=task.day+DAY ||
     task.award===false || balance!==task.before+2 || tx.balance_after!==balance ||
     (tx.link!==null && tx.link!==task.post)) return 'REVIEW'
   if(!final) return 'WAIT'
   task.attribution=tx.link?'direct':task.award===true?'consistent':'limited'
   task.observation={...tx}
+  task.final=final
   task.observedAt=now
   if(task.attribution==='limited')return 'REVIEW'
   task.tx=tx.id

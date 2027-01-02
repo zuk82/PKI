@@ -25,3 +25,4 @@ D07	OFF	PF1 Baseline PD9 dan RED	perbaiki R, kredit, gerbang dan kontrak penjaga
 D07	OFF	PF2 Perbaikan verifikasi, atribusi dan gerbang offline	implementasikan kontrak STOP persisten dan uji lokal, lalu audit dan regresi
 D07	OFF	PF3 Penjaga STOP dan kontinuitas	perluas uji batas, anggaran dan matriks, audit mandiri
 D07	OFF	PF4 Regresi dan batas tambahan	audit mandiri pada sisa identitas antarhalaman, keutuhan laporan dan transit Worker
+D07	OFF	PF5 Audit mandiri dan koreksi tambahan	finalisasi dokumen, evaluasi 52 kasus, ulang pada kandidat bersih

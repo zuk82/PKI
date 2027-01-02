@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {DatabaseSync} from 'node:sqlite'
 import {readFileSync,mkdtempDisposableSync} from 'node:fs'
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
-import {command,journal,guardian,door,witness} from './guardian.mjs'
+import {command,journal,guardian,door,witness,shutdown} from './guardian.mjs'
 import {slot,first,contractFixture,local,schema} from './fixture.mjs'
 import {ledger} from './core.mjs'
 import {DAY,SLOT} from './baseline.mjs'
@@ -292,4 +292,26 @@ test('FIX-02 guarded SQLite seven days, durable restart per tick and H8',async()
   const prior=e.store.read()
   assert.equal(await x.tick(first+7*DAY),'OFF')
   assert.deepEqual(e.store.read(),prior)
+})
+
+test('FIX-02 owner distinguishes unknown, cut, flight, drain and revocation',async()=>{
+  const e=await setup()
+  const common={...binding,authenticated:true,operation:'halt'}
+  const facts={cronRemoved:true,activity:{...common,inFlight:1}}
+  const state=()=>shutdown(binding,'halt',facts)
+  assert.deepEqual(state(),{request:'REQUESTED',guard:'UNKNOWN',activity:'IN_FLIGHT',provider:'UNKNOWN'})
+  const {receipt}=await e.send()
+  facts.receipt=receipt
+  assert.equal(state().guard,'UNKNOWN')
+  facts.receipt={...receipt,authenticated:true}
+  assert.equal(state().guard,'CUT_CONFIRMED')
+  assert.equal(state().activity,'IN_FLIGHT')
+  facts.drain={...common,complete:true,inFlight:0,continuations:0}
+  assert.equal(state().activity,'IN_FLIGHT')
+  facts.activity.inFlight=0
+  facts.drain.epoch=receipt.epoch
+  assert.equal(state().activity,'DRAINED')
+  assert.equal(state().provider,'UNKNOWN')
+  facts.provider={...common,revoked:true}
+  assert.equal(state().provider,'REVOKED_PROVIDER')
 })

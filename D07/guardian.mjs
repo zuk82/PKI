@@ -70,7 +70,7 @@ export function guardian(db,key,clock,binding){
   function status(){
     try{
       const s=read()
-      return {stopped:!!s.cut,continuous:!blocked&&!s.gap&&!s.pending}
+      return {stopped:!!s.cut,continuous:!s.cut&&!blocked&&!s.gap&&!s.pending}
     }catch{
       blocked=true
       return {stopped:false,continuous:false}
@@ -174,4 +174,19 @@ export function witness(getGuard,generation){
   return {view,check:async row=>getGuard().reconcile(await view(row)),
     begin:async row=>getGuard().begin(await view(row)),
     confirm:async row=>getGuard().confirm(await view(row))}
+}
+
+// Owner-side projection from authenticated, normalized evidence only.
+// Receipt delivery, drain and provider revocation are independent facts.
+export function shutdown(binding,operation,facts={}){
+  const match=f=>f?.authenticated===true && f.run===binding.run &&
+    f.target===binding.target && f.operation===operation
+  const cut=match(facts.receipt) && number(facts.receipt.at) &&
+    number(facts.receipt.epoch) && number(facts.receipt.version)
+  const flight=match(facts.activity)&&number(facts.activity.inFlight)&&facts.activity.inFlight>0
+  const drained=cut && !flight && match(facts.drain) && facts.drain.epoch===facts.receipt.epoch &&
+    facts.drain.complete===true && facts.drain.inFlight===0 && facts.drain.continuations===0
+  return {request:'REQUESTED',guard:cut?'CUT_CONFIRMED':'UNKNOWN',
+    activity:drained?'DRAINED':flight?'IN_FLIGHT':'UNKNOWN',
+    provider:match(facts.provider)&&facts.provider.revoked===true?'REVOKED_PROVIDER':'UNKNOWN'}
 }

@@ -56,12 +56,14 @@ export function dispute(store,proof){
 // cannot establish a reward, even on a restored historical snapshot.
 function supported(s,t,now) {
   const a=s.access[t.post], tx=t.observation
-  if(!tx || tx.subject!==s.subject || tx.kind!=='daily_login' || tx.amount!==2 ||
+  if(!tx || t.final!==true || !Number.isSafeInteger(now) || s.exclusive!==true ||
+    tx.subject!==s.subject || tx.kind!=='daily_login' || tx.amount!==2 ||
     !Number.isSafeInteger(t.observedAt) || t.observedAt>now || t.phase!=='CLOSED' ||
-    !a?.consumed || a.task!==t.id || a.op!=='checkin' || a.authorized!==t.authorized ||
+    a?.consumed!==true || a.day!==t.day || a.task!==t.id || a.op!=='checkin' || a.authorized!==t.authorized ||
     (t.award===true && (a.state!=='SEALED' || a.status!==200 || t.attempt!=='ACK')) ||
-    (!t.award && !(a.reconciled || a.state==='SEALED')))return false
-  const proof={before:t.before,sent:t.sent,authorized:t.authorized,post:t.post,day:t.day,award:t.award}
+    (t.result==='RECOVERED' && (t.award!==undefined || t.attempt!=='UNCERTAIN' ||
+      !(a.reconciled===true || a.state==='SEALED'))))return false
+  const proof={clockError:t.clockError,before:t.before,sent:t.sent,authorized:t.authorized,post:t.post,day:t.day,award:t.award}
   return credit(proof,[tx],t.observed,true,t.observedAt,[])===t.result &&
     proof.attribution===t.attribution && proof.tx===t.tx
 }
@@ -105,6 +107,7 @@ export function report(s,now,witness={},profile=s?.profile){
     Number.isSafeInteger(witness[key])&&witness[key]>=0?witness[key]:blank
   return {pilot:s.pilot,mandate:s.mandate,health:s.health,expired:now>=s.end,
     pendingClosure:now>=s.end&&!['STOPPED','COMPLETED'].includes(s.pilot),
+    verifiedByAttribution:{direct:2*attribution.direct,consistent:2*attribution.consistent,limited:0},
     rows,results,attribution,profile:legacy?'M11_PROJECTION':'CONTRACT',
     points:points+projected,verifiedPoints:points,credited:used.size,assisted,assistedSuccess,denominator:7,
     pcb09:witness.run===s.run && witness.assistanceComplete===true?autonomous:blank,

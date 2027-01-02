@@ -159,3 +159,114 @@ test('FIX-03 Miniflare D1 two pages and 67 seconds across restart',async()=>{
     assert.equal((await x.read()).tasks[0].result,'MATCH')
   }finally{await mf.dispose()}
 })
+
+test('audit identity coverage lost between R pages, no partial credit or second POST',async()=>{
+  const x=await delayed(2,0)
+  const old=x.hook
+  x.hook=(step,op)=>{
+    old(step,op)
+    if(step==='RESPONSE'&&op==='history'&&x.count('checkin')===1)x.now+=10001
+  }
+  assert.equal(await x.tick(slot),'DEFERRED')
+  assert.equal((await x.read()).tasks[0].reserve,5)
+  x.restart()
+  await x.tick(slot+SLOT)
+  assert.equal(x.count('checkin'),1)
+  assert.equal(report(await x.read(),x.now).verifiedPoints,2)
+})
+
+test('audit missing final evidence cannot count a previously labeled transaction',async()=>{
+  const x=contractFixture()
+  await x.start()
+  await x.tick(slot)
+  const s=await x.read()
+  delete s.tasks[0].observation.time
+  assert.equal(report(s,x.now).verifiedPoints,0)
+})
+
+test('audit Worker queue transit and guardian arrival share one lag cap',async()=>{
+  for(const offset of [-1,0,1]){
+    const x=contractFixture()
+    await x.start()
+    assert.equal(await x.tick(slot,250000,50000+offset),offset>0?'IDLE':'PROCESSED')
+    assert.equal(x.count('checkin'),offset>0?0:1)
+  }
+})
+
+test('audit identity expires during local seal only, no authority for immediate R',async()=>{
+  const x=await delayed(1,20001)
+  assert.equal(await x.tick(slot),'DEFERRED')
+  assert.equal(x.count('history'),1)
+  x.restart()
+  assert.equal(await x.tick(slot+SLOT),'PROCESSED')
+  assert.equal(x.count('identity'),2)
+  assert.equal(x.count('checkin'),1)
+})
+
+test('audit time uncertainty cannot credit ambiguous consistent transaction',async()=>{
+  const x=contractFixture()
+  x.plan.calendar.error=1
+  await x.start()
+  assert.equal(await x.tick(slot),'DEFERRED')
+  x.rows[0].link=null
+  await x.tick(slot+SLOT)
+  const s=await x.read()
+  assert.ok(s.effect)
+  assert.equal(report(s,x.now).verifiedPoints,0)
+})
+
+test('A04 A05 early, malformed, missing H3/H7, no catch-up',async()=>{
+  const x=contractFixture()
+  await x.start()
+  assert.equal(await x.tick(slot,-1),'IDLE')
+  assert.equal(await x.tick(slot+1),'IDLE')
+  assert.equal(await x.tick(slot,DAY),'IDLE')
+  for(const d of [1,3,4,5])await x.tick(slot+d*DAY+(d+1)*SLOT)
+  assert.equal(await x.tick(first+7*DAY),'OFF')
+  await x.engine.finalize()
+  const s=await x.read()
+  assert.deepEqual(s.tasks.map(t=>t.result),['MISSED','MATCH','MISSED','MATCH','MATCH','MATCH','MISSED'])
+  assert.equal(x.count('checkin'),4)
+})
+test('A06 55/56/57 concurrent arrivals with and without missing',async()=>{
+  for(const n of [55,56,57])for(const missing of [0,1]){
+    const x=contractFixture()
+    await x.start()
+    x.health.missing=missing
+    await Promise.all(Array.from({length:n},()=>x.tick(slot)))
+    const s=await x.read()
+    assert.equal(s.daily[first].n,n)
+    assert.equal(x.count('checkin'),+(n+missing<56))
+    if(n+missing>=56)assert.ok(s.blocks.includes('LIMIT'))
+  }
+})
+test('A07 last+86700000 and both keys',async()=>{
+  for(const offset of [-1,0,1]){
+    const x=contractFixture()
+    x.plan.last=slot-86700000+offset
+    await x.start()
+    await x.tick(slot)
+    assert.equal(x.count('checkin'),+(offset<=0))
+  }
+  for(const key of ['day:','period:']){
+    const x=contractFixture()
+    await x.start()
+    await x.store.change(s=>{s.used.push(key+first);return true})
+    await x.tick(slot)
+    assert.equal(x.count('checkin'),0)
+  }
+})
+test('P02 401/403 terminal for every operation',async()=>{
+  for(const status of [401,403])for(const method of ['balance','history','identity','checkin']){
+    const x=contractFixture()
+    x.reply=q=>q.op===method?{status}:null
+    await x.start()
+    await x.tick(slot)
+    const length=x.calls.length
+    x.restart()
+    await x.tick(slot+DAY)
+    assert.equal(x.calls.length,length)
+    assert.equal(x.count(method),1)
+    assert.equal(report(await x.read(),x.now).verifiedPoints,0)
+  }
+})
