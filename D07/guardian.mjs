@@ -143,7 +143,13 @@ export function guardian(db,key,clock,binding){
       return unknown()
     }
   }
+  let tail=Promise.resolve()
   return {dispatch,status,interrupt,
+    serial(fn){
+      const result=tail.then(fn)
+      tail=result.then(()=>{},()=>{})
+      return result
+    },
     reconcile(view){
       try{
         const s=timed()
@@ -205,7 +211,15 @@ export function witness(getGuard,generation){
     const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
     return {generation,revision:row.version,digest}
   }
-  return {view, fault:()=>getGuard().interrupt('PRIMARY'),
+  return {view,
+    serial(fn){
+      const owner=getGuard()
+      return owner.serial(()=>{
+        if(getGuard()!==owner)throw Error('retired guardian')
+        return fn()
+      })
+    },
+    fault:()=>getGuard().interrupt('PRIMARY'),
     async verified(row,project){
       const stamp=await view(row)
       if(!getGuard().reconcile(stamp))throw Error('unverified ledger')

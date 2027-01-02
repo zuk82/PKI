@@ -241,3 +241,72 @@ test('RA05 primary read requires witness, integrity and independent freshness',a
   assert.equal((await currentReport(e.x.store,slot)).verifiedPoints,0)
   assert.equal(e.j.read().gap,'LEDGER')
 })
+
+test('RA06 SQLite simultaneous arrivals with journal 55/56/57 and restart',async()=>{
+  for(const n of [55,56,57]){
+    const e=await setup()
+    await Promise.all(Array.from({length:n},()=>e.x.tick(slot)))
+    e.restart()
+    assert.equal((await e.x.read()).daily[first].n,n)
+    assert.equal(e.x.count('checkin'),+(n===55))
+    assert.equal(e.j.read().gap,null)
+  }
+})
+test('RA06 STOP bypasses outstanding permit sync and the queued contender',async()=>{
+  const e=await setup()
+  let start, release
+  const intent=new Promise(resolve=>{start=resolve})
+  const normal=e.j.sync
+  e.j.sync=()=>new Promise(resolve=>{e.j.sync=normal;release=resolve;start()})
+  const work=Promise.all([e.x.tick(slot),e.x.tick(slot)])
+  await intent
+  assert.ok(e.j.read().pending)
+  assert.equal((await e.send('STOP')).status,'CUT_CONFIRMED')
+  release()
+  await work
+  e.restart()
+  await e.x.tick(slot+SLOT)
+  assert.equal(e.x.calls.length,0)
+  assert.equal(e.guard.status().stopped,true)
+})
+test('RA06 Miniflare D1 separate ledger handles share one guardian',async()=>{
+  const {Miniflare,convertV4MiniflareOptions}=await import('miniflare')
+  const {ledger}=await import('./core.mjs')
+  const {schema}=await import('./fixture.mjs')
+  const mf=new Miniflare(convertV4MiniflareOptions({
+    compatibilityDate:'2026-10-01',d1Databases:['Test'],
+    modules:[{type:'ESModule',path:'D07/worker.mjs',contents:'export default {}'}],
+    outboundService(){throw Error('offline')}
+  }))
+  try{
+    const db=await mf.getD1Database('Test')
+    await db.prepare(schema).run()
+    const e=await setup(obs=>ledger(db,obs))
+    const other=contractFixture(ledger(db,witness(()=>e.guard,'gen')),e.guard)
+    const out=await Promise.all([e.x.tick(slot),other.tick(slot)])
+    assert.deepEqual(out.sort(),['IDLE','PROCESSED'])
+    assert.equal(e.x.count('checkin')+other.count('checkin'),1)
+    e.restart()
+    const s=await e.x.read()
+    assert.equal(s.daily[first].n,2)
+    assert.equal(e.j.read().gap,null)
+    assert.equal((await currentReport(e.x.store,slot)).verifiedPoints,2)
+  }finally{await mf.dispose()}
+})
+test('RA07 reject missing reserves and shared headroom below one unit',async()=>{
+  for(const [key,value] of Object.entries({workerMs:7,objectMs:249,adminQueries:127,
+    logicalQueries:127,journalBytes:15999999,bodyBytes:131071,dedicatedBytes:1,
+    before:-1,after:0.25,separateProven:'true'})){
+    const x=contractFixture()
+    x.plan.envelope[key]=value
+    assert.equal(await x.start(),'OFF',key)
+  }
+  for(const admin of [false,true]){
+    const x=contractFixture()
+    const rows=admin?x.plan.envelope.admin:x.plan.capacity
+    rows.at(-1).arrivals=admin?19:27
+    assert.equal(await x.start(),'OFF')
+    rows.at(-1).arrivals++
+    assert.equal(await x.start(),'READY')
+  }
+})

@@ -8,5 +8,5 @@ for(const pages of [1,2])for(const minutes of [0,300,313,314,315,360,720]){
  await x.start()
  for(let i=0;i<196;i++){x.restart();await x.tick(slot+Math.floor(i/28)*DAY+i%28*SLOT)}
  const s=await x.read()
- console.log(pages,minutes,x.count('checkin'),s.tasks.filter(t=>t.result==='MATCH').length,x.calls.length-x.count('checkin'),s.tasks.map(t=>t.result[0]).join(''))
+ console.log(pages,minutes,x.count('checkin'),s.tasks.filter(t=>t.result==='MATCH').length,x.calls.length-x.count('checkin'),s.tasks.map(t=>t.result).join(','))
 }

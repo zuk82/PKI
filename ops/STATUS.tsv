@@ -30,3 +30,4 @@ D07	OFF	PF6 Kandidat akhir perbaikan offline FIX-01–07	fetch SHA kandidat dan 
 D07	OFF	PF7 READY FOR INDEPENDENT RE-AUDIT	auditor independen membekukan PF6, mengulang bukti FIX-01–07 dan menelaah kesenjangan. Penerimaan oleh Dev Lead dan Owner. G1/G6 BLOCK, tanpa izin aktivasi
 D07	OFF	RF1 Verifikasi PF7 dan RED RA01–08	ikat waktu bukti dan laporan, perbaiki Guardian, biaya dan pemulihan GET
 D07	OFF	RF2 RA01–05 koreksi P0 dan P1	serialisasi transaksi pendek, verifikasi minimum envelope dan perbaiki jejak simulasi
+D07	OFF	RF3 RA06–08 konkurensi, kapasitas dan jejak	perluas pengukuran DO, hitung ulang anggaran dan uji regresi

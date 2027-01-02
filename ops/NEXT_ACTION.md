@@ -162,3 +162,9 @@ Berikutnya — ikat waktu bukti dan laporan, perbaiki Guardian, biaya dan pemuli
 Induk 0ed2998b97da2493ba5c00bc1175e4f80912df28. Waktu penerimaan per halaman, validasi laporan dan jalur currentReport, penguncian waktu dan baca persisten jika SQLite dapat ditulis, VOID khusus GET R tanpa paparan, tanpa refund. 19/19 RA01/02/04/05 dan dua tes RA03 lulus. Normal workerd 276/360 baca, puncak jam bergerak 510/666 dan 170/222 tulis. Kontrak baru memakai 768/256, tes konstanta admission diselaraskan. RA06–08 masih RED.
 
 Berikutnya — serialisasi transaksi pendek, verifikasi minimum envelope dan perbaiki jejak simulasi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## RF3 · D07-FIX-004-8E42 · RA06–08 konkurensi, kapasitas dan jejak
+
+Induk 3421484e048b76bb031b71419e8cb5ab116d51ec. Antrean per Guardian membatasi satu operasi ledger dari pembacaan sampai confirm. STOP tidak menunggu antrean. SQLite 55/56/57, dua handle D1, STOP saat sync tertunda dan deklarasi yang kurang lulus 11/11. Trace sekarang memakai nama lengkap. Seluruh 17 kasus RF1 kini GREEN. Batas CPU dan ukuran adalah reservasi stres, bukan klaim konsumsi minimum fisik.
+
+Berikutnya — perluas pengukuran DO, hitung ulang anggaran dan uji regresi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.

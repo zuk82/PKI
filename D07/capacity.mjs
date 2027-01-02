@@ -28,8 +28,8 @@ export function stress(before,after) {
     journal:8192*(7*rpc+2*(20+after))}
 }
 
-function room(row,limit,separate) {
-  if(!row || row.guaranteed!==true || !integer(row.arrivals) || row.arrivals>56 ||
+function room(row,limit,separate,minimum) {
+  if(!row || row.guaranteed!==true || !integer(row.arrivals) || row.arrivals<minimum || row.arrivals>56 ||
      !integer(row.tail) || row.tail>1)return false
   const [worker,d1Read,d1Write,ingest]=Array.isArray(row.other)?row.other:[]
   const {rpc,duration,reads,writes}=row
@@ -48,17 +48,23 @@ export function productionCapacity(plan) {
   if(!e || !integer(plan.first) || !integer(e.until) || e.until<plan.first+8*DAY ||
      !['free','sharedBound','trafficBound','cpuMeasured','emergency','storageBound',
        'weekMeasured','adminIncluded','isolated'].every(k=>e[k]===true) ||
-     !Array.isArray(e.admin) || e.admin.length!==2 || !simulationCapacity(plan.capacity))return false
+     !Array.isArray(e.admin) || e.admin.length!==2 ||
+     (e.separateProven!==undefined && typeof e.separateProven!=='boolean') ||
+     e.dedicatedBytes>e.d1Bytes || !integer(plan.first+8*DAY) || !simulationCapacity(plan.capacity))return false
   const cost=stress(e.before,e.after)
-  if(!cost || cost.journal>16000000 || ![...e.admin,...plan.capacity].every(
-      row=>room(row,cost,e.separateProven===true)))return false
+  if(!cost || cost.journal>16000000 ||
+     ![...e.admin].every(row=>room(row,cost,e.separateProven===true,16+4)) ||
+     ![...plan.capacity].every(row=>room(row,cost,e.separateProven===true,28)))return false
   for(const [key,limit,extra] of [
     ['scripts',100,2],['cron',5,1],['classes',100,1],['databases',10,1],
     ['d1Bytes',5000000000,8000000],['objectBytes',5000000000,16000000],
     ['dedicatedBytes',500000000,8000000],['queries',1000,384],
     ['internal',1000,385],['external',50,8]
   ])if(!fits(e[key],limit,extra))return false
-  return [['workerMs',8],['objectMs',250],['bodyBytes',131072],['journalBytes',16000000],
-    ['logicalQueries',128],['adminQueries',128]].every(([k,max])=>
-      integer(e[k])&&e[k]>0&&e[k]<=max) && cost.journal<=e.journalBytes
+  // These fields are reserved limits, not observed average consumption.
+  // The current plan commits to the stress allowances and has no smaller
+  // per-invocation or storage limiter. Reject an underfunded declaration.
+  return e.workerMs===cost.workerCPU/cost.door && e.objectMs===cost.objectCPU/cost.rpc &&
+    e.logicalQueries===128 && e.adminQueries===128 && e.bodyBytes===131072 &&
+    e.journalBytes===16000000 && cost.journal<=e.journalBytes
 }

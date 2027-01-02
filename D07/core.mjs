@@ -4,8 +4,13 @@
 export function ledger(db,observer) {
   const primary = () => db.withSession('first-primary')
   async function primaryRow() {
-    const row = await primary().prepare('SELECT revision,body FROM d07_state WHERE singleton=1').first()
-    return row ? {version:row.revision, state:JSON.parse(row.body)} : {version:0,state:{}}
+    try{
+      const row=await primary().prepare('SELECT revision,body FROM d07_state WHERE singleton=1').first()
+      return row ? {version:row.revision, state:JSON.parse(row.body)} : {version:0,state:{}}
+    }catch(error){
+      observer?.fault()
+      throw error
+    }
   }
   async function read(){
     const row=await primaryRow()
@@ -20,7 +25,7 @@ export function ledger(db,observer) {
     if(row.version!==version+1 || (body && JSON.stringify(row.state)!==body) ||
        !await observer.confirm(row))throw Error('uncertain commit')
   }
-  return {
+  const port={
     read,
     async verifiedRead(project){
       if(!observer)throw Error('no journal')
@@ -76,6 +81,11 @@ export function ledger(db,observer) {
       throw Error('contention')
     }
   }
+  // Serialize only an individual primary operation and its witness lifecycle.
+  // The transport and control dispatch never acquire this queue.
+  if(!observer)return port
+  return Object.fromEntries(Object.entries(port).map(([name,fn])=>
+    [name,(...args)=>observer.serial(()=>fn(...args))]))
 }
 
 export function fits(load,limit,cost) {
