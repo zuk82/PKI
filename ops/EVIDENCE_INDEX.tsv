@@ -47,3 +47,6 @@ FI3	b0230bedac3ac4c10c4cb846f89dc4c97c27e22d	LOCAL_ONLY	Rekonsiliasi historis da
 FI4	c7220101a7cbdefba29dac2478cbb2094ddb610b	LOCAL_ONLY	Regresi, kalender dan konsumsi lokal	-	-	D07-PROD/offline/calendar.mjs
 FI5	7c902a45881adf9d6a2cf458180c7ad492316ccc	LOCAL_ONLY	Audit mandiri lintas bukti, jam dan CUT	-	-	D07/integrity.test.mjs
 FI6	e0b1580bea683ef66741c9e32f34047786ebe07b	LOCAL_ONLY	Kandidat akhir integritas dan kejujuran MUSE	-	-	ops/D07-PROD-FIX-005.md
+FI1-red	26eb101812228de9fb42ef4419761f78a07234fc	LOCAL_ONLY	8 FAIL RED + 3 kontrol PASS pada kode RF6	-	-	node --test D07/integrity.test.mjs
+FI6-clean	26579c95fa9b61a023394f4b636f8c722d8afb7b	LOCAL_ONLY	349 D07 PASS + 140 baseline PASS + D05 PASS + loss dan meter PASS + matrix 25 PASS 25 PARTIAL 1 NOT_VERIFIED 1 NOT_EXECUTED	-	-	ops/D07-PROD-FIX-005.md
+FI7	26579c95fa9b61a023394f4b636f8c722d8afb7b	LOCAL_ONLY	READY FOR INDEPENDENT RE-AUDIT	-	-	ops/D07-PROD-FIX-005.md

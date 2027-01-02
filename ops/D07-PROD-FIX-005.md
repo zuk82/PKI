@@ -52,3 +52,24 @@ python3 D07-PROD/offline/budget.py
 [Matriks](../D07-PROD/D07-PROD-TEST-MATRIX.md) memuat 25 PASS lokal, 25 PARTIAL, 0 FAIL, V10 NOT_VERIFIED dan O06 NOT_EXECUTED. P06 PARTIAL karena kompresi dan log cloud belum diverifikasi. P12 PASS lokal. O03 dan O05 memerlukan integrasi lanjutan. Kesegaran primer AT_READ tidak membuktikan kondisi penyedia saat ini. Lihat [kontrak](../D07-PROD/D07-PROD-ARCHITECTURE.md) dan [keselamatan](../D07-PROD/D07-PROD-SAFETY.md).
 
 [Anggaran](../D07-PROD/D07-PROD-BUDGET.md) tetap 768 baca dan 256 tulis SQLite Guardian per RPC. Pada 77 RPC tersisa 53.088 tulis gabungan per UTC untuk seluruh beban lain termasuk v2. Tambahan 17 byte pada ledger berpagar normal. Arsip memakai satu baca Guardian dan satu SELECT primer pada jalur sehat. Tanpa bukti kapasitas aktual, CPU, harga, kontrak angka, kelengkapan riwayat, batas pencatatan, finalitas, izin, reset, kontinuitas dan pencabutan akses, jangan mengaktifkan pilot. Target Rp0 tetap, biaya nyata NOT_VERIFIED. Tidak ada pengawasan HP harian.
+
+## FI7 · Verifikasi kandidat remote dan serah terima
+
+[FI6 26579c95fa9b61a023394f4b636f8c722d8afb7b](https://github.com/zuk82/PKI/commit/26579c95fa9b61a023394f4b636f8c722d8afb7b) · tree 9acb1bacf51384324bbcfe75843a3807a0e541b7. Head dari ls-remote dan FETCH_HEAD sama dengan FI6. Checkout detached terpisah. Tree D07 ccd0f5e8021fd205cdbdc5b7cb12ebfb4cbae216 dan D07-PROD 72a347083b8b20e4d35dac8becf5f84af3f39094. Perubahan hanya D07, D07-PROD dan ops sejak RF7. Worker OFF, konfigurasi, skema, D05, D06, tests dan workflow tetap. Manifest lengkap tanpa duplikasi, semua tautan lokal dokumen kandidat terurai.
+
+| Pemeriksaan | Hasil LOCAL_ONLY |
+|---|---|
+| D07 | 28/28, SHA-256 manifest 7d92aac9d1ebd49cced5bca49d678bb605ec0d2cc0491576a573bd6b144187a0 |
+| D07-PROD | 10/10, SHA-256 manifest 817207aecacd56f8b3188cbb06fad26c555a7f5b5c8c640b2bc54c71af563aa1 |
+| Kombinasi kalender tambahan | 64 profil CONTRACT, 46 OFF tanpa akses, seluruh 18 READY mencapai 7 POST, 14 poin sintetis dan H8 OFF. Ulangi dengan 1/2 halaman, finalDelay 0/60/299/313 menit, recordingLag 0/15/33/60 menit sekaligus sebagai pergeseran timestamp aktual, galat 0/450 ms. Restart tiap slot, Worker 250.000 ms dan transit 50.000 ms. Halaman pertama kosong bila dua halaman |
+| D07 dan baseline | PASS 349/349 dan 140/140, nol gagal, skip, batal dan todo. Seluruh 324 nama tes RF6 masih ada, 25 tambahan |
+| D05 | Manifest 17/17, verification 6/6. OFF, Normal, Recovery dan STOP PASS |
+| D1 tanpa saksi | Puncak SQL 57/75, total 777/903, body 26.747/32.956 byte |
+| D1 berpagar | Puncak SQL 84/110, total 1.344/1.526, body 28.037/34.246 byte |
+| DO SQLite | Baca/tulis normal 276/53 dan 360/69. Puncak stres tunggal 510/170 dan 666/222. Pasangan 537/179 dan 693/231. STOP serta ulang 4/1. Arsip setelah restart HISTORICAL 14, 1/0. Kedua catatan meter cocok dengan audit mandiri |
+| Kalender, reproduksi dan anggaran | PASS 14 jejak, penolakan H6 pada lag transaksi 60 menit, ambang uji 1.980.000 ms. Hitung ulang 76/77 RPC menyisakan 53.344/53.088 tulis gabungan. Ke-52 ID unik memiliki evaluasi |
+| Kehilangan slot | Skrip loss PASS. 1.176 simulasi SQLite, 196 posisi × 3 jeda × 2 profil. Untuk setiap profil 196/189/188 keberhasilan pada 298/299/313 menit. Keterlambatan awal 300.000/300.001 ms memberi 7/6 MATCH dengan finalDelay 300 menit. H8 OFF |
+
+Hasil loss adalah pembanding M11, bukan jaminan universal untuk CONTRACT. Seluruh pengujian akhir selesai tanpa perubahan checkout. FI7 hanya menambahkan bukti dan handoff di ops. Verifikasi SHA FI7 dari [head remote](https://github.com/zuk82/PKI/commits/codex/pki-d07-prod-fix-005) dengan induk langsung FI6.
+
+**READY FOR INDEPENDENT RE-AUDIT** untuk FI6 offline. Auditor dapat membekukan FI6 dan mengulang FI1 RED serta FI6 GREEN pada checkout terpisah. Tidak ada izin aktivasi.

@@ -41,3 +41,4 @@ D07	OFF	FI3 Rekonsiliasi historis dan laporan	Uji regresi lengkap dan meter D1 s
 D07	OFF	FI4 Regresi, kalender dan konsumsi lokal	Koreksi kasus silang historis dan waktu, uji ulang serta ukur pembacaan arsip
 D07	OFF	FI5 Audit mandiri lintas bukti, jam dan CUT	Bekukan kontrak, matriks, anggaran dan bukti kandidat FI6
 D07	OFF	FI6 Kandidat akhir integritas dan kejujuran MUSE	Fetch FI6, periksa checkout bersih termasuk loss, arsip dan meter, simpan FI7
+D07	OFF	FI7 READY FOR INDEPENDENT RE-AUDIT	Auditor independen membekukan FI6, mengulang FI1 RED dan FI6 GREEN serta menelaah P06, P12, kalender, jam, riwayat, CUT dan proyeksi. Dev Lead dan Project Owner memutuskan penerimaan. Tanpa izin aktivasi
