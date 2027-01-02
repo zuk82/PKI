@@ -30,8 +30,13 @@ Kode dan log bawaan yang diwarisi cabang ini mengikuti kandidat. Log RC2 bukan b
 
 [SQ-01 · Social Quest Adapter](records/SQ-01.md) · Arah disetujui Owner. MUSE direncanakan memakai kembali izin akun yang sah untuk tugas sosial NFT Ink dan testnet. Implementasi dan aktivasi masih ditunda. [Keputusan awal](https://github.com/zuk82/PKI/commit/4bd6691541a597decb7d394aa62e0eaba074e4a2).
 
-## D07 · Checkpoint Dev Lead setelah M9
+## D07 · Riwayat keputusan setelah M9 (digantikan M12)
 
 [Audit awal 7A31](records/D07-AUD-7A31.md) → [Audit ulang 8B42 dan kasus uji DL-06](records/D07-REAUDIT-8B42.md) · [Bukti tetap](https://github.com/zuk82/PKI/blob/cfd47baa1eb93a11a633290f3648d6b573487002/records/D07-REAUDIT-8B42.md).
 
 **REVISE terbatas.** DL-01 sampai DL-05 ditutup untuk simulasi offline. DL-06 masih terbuka karena urutan riwayat yang salah dapat meloloskan check-in. Langkah berikutnya adalah regresi dan perbaikan DL-06 pada cabang implementasi setelah mandat Owner. D07 OFF, aktivasi tambahan D06 BLOCK.
+
+
+## D07 · Keputusan terkini setelah M12
+
+[Audit ulang 6C21](records/D07-REAUDIT-6C21.md) · [Bukti tetap](https://github.com/zuk82/PKI/blob/e2185ed0213d8686a1a50c1b7b26b1009700c08e/records/D07-REAUDIT-6C21.md). **DL-01 hingga DL-06 selesai dalam simulasi offline.** Dev Lead menerima perbaikan teknis M11. Menunggu keputusan Owner atas kandidat offline. Sebelum pilot, periksa status C1 dan Cron D06 secara baca-saja serta syarat operasional lain. D07 tetap OFF dan aktivasi tambahan D06 BLOCK.
