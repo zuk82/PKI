@@ -6,3 +6,5 @@ Kontrol PKI-INFRA-001 3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271. Baseline D05 f93
 Main d732f17 tidak memuat workflow. Registry kontrol tidak mencakup D07. CI NOT_EXECUTED, run dan attempt tidak ada. Node 24.22.3 lokal. D05 verify.mjs dan 140 tes tests/*.test.mjs lulus pada baseline. Tanpa akses produksi. D06 BLOCK, D07 OFF.
 
 M2 · M1 remote 0b4a5e7ad52989fb24c77fe4e2f837e68b4bb2ec. 29 tes lokal lulus pada percobaan pertama termasuk simulasi SQLite, 196 slot, 35 G, 7 P, H8, STOP dan gangguan. Berikutnya validasi D1 emulator, penguatan pemulihan dan pelaporan.
+
+M3 · M2 remote a9dd307ace9d0f4dadf6c266034cf4f7dde523cb. Kegagalan pertama lokal pada pengembangan M3, emulator.test.mjs dengan penyimpanan M2. H1 n=28 dari harapan 29. Peserta kedua kalah 16 kali melawan penulis aktif. Perbaikan memakai UPDATE RETURNING atomik sebelum pemilihan pekerjaan. Uji ulang 30/30 lulus termasuk workerd OFF dan D1 terisolasi. Berikutnya audit batas kendali dan laporan.

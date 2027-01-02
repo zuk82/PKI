@@ -12,7 +12,7 @@ export function local() {
   db.exec(schema)
   return ledger({withSession:()=>({prepare(sql){
     const q=db.prepare(sql)
-    return {first:()=>q.get(),bind:(...args)=>({run:()=>({success:true,meta:q.run(...args)})})}
+    return {first:()=>q.get(),bind:(...args)=>({first:()=>q.get(...args),run:()=>({success:true,meta:q.run(...args)})})}
   }})})
 }
 export function fixture(store=local()){

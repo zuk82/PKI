@@ -126,10 +126,12 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
     const owner=crypto.randomUUID()
     let job
     try {
+      const ordinal=await store.admit(day,release)
+      if(!safe(ordinal)||!ordinal)return 'HELD'
       job=await store.change(s=>{
         if(!s.run || s.run!==release.run || s.first!==release.first || s.release!==release.release) return
         const n=counters(s,day)
-        n.n++
+        check(n.n>=ordinal)
         const deny=reason=>{hold(s,reason);return {exit:reason}}
         if(control.status().stopped) {
           hold(s,'STOP',true)

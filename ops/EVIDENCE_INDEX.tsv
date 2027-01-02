@@ -1,3 +1,5 @@
 id	target	mode	result	run_id	attempt	reproduce
 M1	D07	LOCAL_ONLY	3 PASS	-	-	node --test D07/contracts.test.mjs
 M2	D07	LOCAL_ONLY	29 PASS	-	-	node --test D07/*.test.mjs
+M3a	M2+emulator.test.mjs	LOCAL_ONLY	FAIL n=28/29 contention	-	-	node --test D07/emulator.test.mjs
+M3b	D07	LOCAL_ONLY	30 PASS	-	-	node --test D07/*.test.mjs

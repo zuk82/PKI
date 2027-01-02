@@ -9,6 +9,20 @@ export function ledger(db) {
   }
   return {
     read,
+    async admit(day,release){
+      // A new arrival must not race a chain of owner CAS writes for its number.
+      const path='$.daily.'+JSON.stringify(String(day))
+      const result=await primary().prepare(`
+        UPDATE d07_state SET revision=revision+1,
+          body=json_set(json_insert(body,?,json('{"g":0,"p":0,"slots":[]}')),
+                        ?,coalesce(json_extract(body,?),0)+1)
+        WHERE singleton=1 AND json_extract(body,'$.run')=?
+          AND json_extract(body,'$.first')=? AND json_extract(body,'$.release')=?
+        RETURNING json_extract(body,?) AS n
+      `).bind(path, path+'.n',path+'.n',
+               release.run,release.first,release.release,path+'.n').first()
+      return result?.n
+    },
     async change(fn) {
       for (let i=0;i<16;i++) {
         const {version,state}=await read()
