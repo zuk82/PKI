@@ -150,3 +150,9 @@ Berikutnya — fetch SHA kandidat dan jalankan seluruh perintah dari checkout be
 Induk 11dc71613b04291526e5e0fbf91f328843f136b8. Kandidat [PF6](https://github.com/zuk82/PKI/tree/11dc71613b04291526e5e0fbf91f328843f136b8/D07) diambil ulang dari GitHub, checkout bersih sebelum dan sesudah. [Bukti dan urutan verifikasi](D07-PROD-FIX-003.md). Manifest D07 24/24, D07-PROD 10/10, D05 17/17. Regresi 287 D07 termasuk 204 asli dan 140 baseline lulus. D05, pengukuran, skrip PD8 dan 1.176 pilot kehilangan slot sesuai pembanding. Matriks 52 kasus terdiri atas 27 PASS lokal, 23 PARTIAL, 1 NOT_VERIFIED dan 1 NOT_EXECUTED. PF7 hanya ops. Identitas PF7 adalah commit pertama yang menambah bagian ini.
 
 Berikutnya — auditor independen membekukan PF6, mengulang bukti FIX-01–07 dan menelaah kesenjangan. Penerimaan oleh Dev Lead dan Owner. G1/G6 BLOCK, tanpa izin aktivasi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
+## RF1 · D07-FIX-004-8E42 · Verifikasi PF7 dan RED RA01–08
+
+Induk 28e883cbc1fc062e113732bf078eb7d4d2cbcbbd. PF7 hanya ops, induk PF6 11dc71613b04291526e5e0fbf91f328843f136b8. Tree D07 8f81236a22b71173099ba3f60ad383ce9eb45feb dan D07-PROD 324585f2530906cf8a8e1655996a99dc0328ad29 sama. Kedua hash manifest sesuai PF7, 24/24 dan 10/10. 287 tes PF6 lulus. Di RF1 node --test D07/reaudit.test.mjs menghasilkan 15 FAIL dan 2 kontrol PASS. Pertama RA01, 1 ms memicu MATCH keliru. Cursor SQLite workerd 300/392 baca, 52/68 tulis. Pengukur dari berkas modul setelah input-type inline tidak kompatibel dengan worker thread.
+
+Berikutnya — ikat waktu bukti dan laporan, perbaiki Guardian, biaya dan pemulihan GET. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.

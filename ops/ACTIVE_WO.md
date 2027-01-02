@@ -1,3 +1,9 @@
+# WO-PKI-D07-PROD-FIX-004 · D07-FIX-004-8E42
+
+Eksekutor atas mandat Owner melalui Dev Lead. Revisi RA01–08 atas REVISE D07-REAUDIT-5C83 pada cabang codex/pki-d07-prod-fix-004 dari PF7. Ikuti [PKI-INFRA-001](https://github.com/zuk82/PKI/blob/3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271/AGENTS.md). ID RF merujuk commit pertama yang menambah bagian itu di NEXT_ACTION. Target indeks adalah induk kecuali entri hasil spesifik. Waktu UTC dan tree dari git show. Hanya D07, D07-PROD dan ops. Offline sintetis, D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED. Tidak mengubah v2, kontrol, izin, biaya atau cabang acuan. Tanpa merge, deploy, Cron, kredensial, akun atau transaksi nyata.
+
+## Riwayat
+
 # WO-PKI-D07-PROD-FIX-003 · D07-PROD-FIX-3A92
 
 Owner melalui Dev Lead, eksekutor korektif. Branch codex/pki-d07-prod-fix-003 dari PD9. Rekonsiliasi FIX-01–07 pada D07 dan D07-PROD, tes terisolasi, audit mandiri dan bukti ops. Ikuti [PKI-INFRA-001](https://github.com/zuk82/PKI/blob/3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271/AGENTS.md). SHA tiap PF ialah commit pertama yang menambahkan ID di NEXT_ACTION. Kolom target menunjuk induk, waktu UTC dan tree tersedia melalui git show. Dev Lead dan Owner memutuskan penerimaan. Tanpa merge, CI, akses nyata, secret, v2, billing, Cron atau deploy. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
