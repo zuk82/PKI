@@ -1,5 +1,5 @@
 // Only sanitized, already authenticated synthetic facts enter this module.
-import {DAY,validate,credit} from './baseline.mjs'
+import {DAY,validate,credit,anchorMatches} from './baseline.mjs'
 import {fence} from './core.mjs'
 
 export async function importC1(store,fact) {
@@ -52,28 +52,72 @@ export function dispute(store,proof){
   })
 }
 
-// Recheck the stored transaction against the attempt. A result label alone
-// cannot establish a reward, even on a restored historical snapshot.
-function supported(s,t,now) {
-  const a=s.access[t.post], tx=t.observation
-  if(!tx || t.final!==true || !Number.isSafeInteger(now) || s.exclusive!==true ||
-    tx.subject!==s.subject || tx.kind!=='daily_login' || tx.amount!==2 ||
-    !Number.isSafeInteger(t.observedAt) || t.observedAt>now || t.phase!=='CLOSED' ||
-    a?.consumed!==true || a.day!==t.day || a.task!==t.id || a.op!=='checkin' || a.authorized!==t.authorized ||
-    (t.award===true && (a.state!=='SEALED' || a.status!==200 || t.attempt!=='ACK')) ||
-    (t.result==='RECOVERED' && (t.award!==undefined || t.attempt!=='UNCERTAIN' ||
-      !(a.reconciled===true || a.state==='SEALED'))))return false
+const time=n=>Number.isSafeInteger(n)&&n>=0
+function ordered(...times){
+  return times.every((n,i)=>time(n)&&(!i||times[i-1]<=n))
+}
+function receipt(a,t,op,phase,now){
+  return a?.task===t.id && a.op===op && a.phase===phase && a.consumed===true &&
+    a.state==='SEALED' && time(a.seq) && a.seq>0 && time(a.epoch) && !!a.nonce && !!a.owner &&
+    ordered(a.day,a.debitAt,a.exposed,a.authorized,a.sent,a.at,now) &&
+    a.sent-a.exposed<=1550 && a.at-a.sent<=8000 && a.at<a.day+DAY
+}
+
+// Validate the sequence behind a positive projection. The page with the
+// candidate row is not necessarily the page that completed the history.
+function supported(s,t,now,index) {
+  const a=s.access[t.post], tx=t.observation, before=s.access[t.beforeKey], after=s.access[t.balanceKey]
+  if(!tx || t.final!==true || t.phase!=='CLOSED' || t.correction || s.exclusive!==true ||
+     !time(s.first) || s.first%DAY || s.end!==s.first+7*DAY ||
+     t.day!==s.first+index*DAY || t.id!==s.run+'_'+index || t.day!==a?.day ||
+     t.clockError!==(s.profile==='CONTRACT'?s.calendar?.error:0) ||
+     !s.used?.includes('day:'+t.day) || !s.used.includes('period:'+t.day) ||
+     s.daily?.[t.day]?.p!==1 || s.seen.filter(id=>id===t.tx).length!==1 ||
+     s.tasks.filter(v=>v.tx===t.tx).length!==1 ||
+     Object.values(s.access).filter(v=>v?.op==='checkin'&&v.day===t.day).length!==1 ||
+     tx.subject!==s.subject || tx.kind!=='daily_login' || tx.amount!==2 ||
+     a.op!=='checkin' || a.phase!=='B' || a.task!==t.id || a.consumed!==true || !a.nonce ||
+     a.debitAt!==t.debitAt || a.authorized!==t.authorized || a.sent!==t.sent ||
+     a.notBefore!==t.ready || a.delay!==s.finalDelay || !time(t.ready) ||
+     !ordered(t.day,t.debitAt,a.exposed,t.authorized,t.sent??t.authorized,now) ||
+     !receipt(before,t,'balance','B',now) || before.status!==200 || before.value!==t.before ||
+     before.owner!==a.owner || before.epoch!==a.epoch || before.seq+1!==a.seq || before.at>t.debitAt ||
+     !receipt(after,t,'balance','R',now) || after.status!==200 || after.value!==t.observed ||
+     !Array.isArray(t.history) || !t.history.length || t.history.length>s.pages)return false
+  if(a.state==='SEALED'){
+    if(!receipt(a,t,'checkin','B',now))return false
+    if(t.result==='MATCH'){
+      if(t.award!==true || t.attempt!=='ACK' || a.status!==200)return false
+    }else if(a.status!==429 && !(a.status>=500 && a.status<600))return false
+  }else if(t.result!=='RECOVERED' || a.state!=='EXPOSED' || a.reconciled!==true ||
+           a.at!==undefined || a.status!==undefined || !t.assisted)return false
+  if(t.result==='RECOVERED' && (t.award!==undefined || t.attempt!=='UNCERTAIN' ||
+     t.attribution!=='direct'))return false
+  let source, prior=a.at??a.sent??a.authorized
+  for(const [i,k] of t.history.entries()){
+    const page=s.access[k]
+    if(!receipt(page,t,'history','R',now) || page.status!==200 || page.final!==true ||
+       page.owner!==after.owner || page.epoch!==after.epoch || page.day!==after.day ||
+       page.seq!==after.seq-t.history.length+i || page.seq<=a.seq || page.page!==i+1 ||
+       page.debitAt<prior || page.debitAt<t.ready || (i+1<t.history.length && page.more!==true))return false
+    if(page.head!==null)source??=page
+    prior=page.at
+  }
+  if(!source?.head || source.at!==t.observedAt || !anchorMatches(tx,source.head) ||
+     after.debitAt<prior || after.at>=s.end)return false
   const proof={clockError:t.clockError,before:t.before,sent:t.sent,authorized:t.authorized,post:t.post,day:t.day,award:t.award}
-  return credit(proof,[tx],t.observed,true,t.observedAt,[])===t.result &&
+  return credit(proof,[tx],t.observed,true,source.at,[])===t.result &&
     proof.attribution===t.attribution && proof.tx===t.tx
 }
 export function report(s,now,witness={},profile=s?.profile){
-  if(!s?.tasks || s.tasks.length!==7)return {status:'NOT_VERIFIED'}
+  if(!Array.isArray(s?.tasks)||s.tasks.length!==7||s.tasks.some(t=>!t)||
+    !s.access||!Array.isArray(s.used)||!Array.isArray(s.seen))
+    return {status:'NOT_VERIFIED',verifiedPoints:0,points:0}
   const results={}, attribution={direct:0,consistent:0,limited:0}
   const used=new Set()
   const legacy=profile==='M11' && s.profile==='M11'
   let points=0,assisted=0,autonomous=0,assistedSuccess=0,projected=0
-  const rows=s.tasks.map(t=>{
+  const rows=s.tasks.map((t,index)=>{
     let result=t.result
     if(t.phase!=='CLOSED' && !s.owner && now>=s.end)
       result=t.attempt==='NONE'?'MISSED':'REVIEW'
@@ -85,7 +129,7 @@ export function report(s,now,witness={},profile=s?.profile){
       if(legacy && !t.correction && t.observed===t.before+2)projected+=2
     }else if(['MATCH','RECOVERED'].includes(result)){
       if(!t.tx||used.has(t.tx)||!s.seen.includes(t.tx)||t.points!==2||
-        !['direct','consistent'].includes(t.attribution) || !supported(s,t,now)) result='NOT_VERIFIED'
+        !['direct','consistent'].includes(t.attribution) || !supported(s,t,now,index)) result='NOT_VERIFIED'
       else{
         used.add(t.tx)
         points+=t.points
@@ -105,7 +149,7 @@ export function report(s,now,witness={},profile=s?.profile){
   const blank='NOT_VERIFIED'
   const count=key=>witness.run===s.run && witness.complete===true &&
     Number.isSafeInteger(witness[key])&&witness[key]>=0?witness[key]:blank
-  return {pilot:s.pilot,mandate:s.mandate,health:s.health,expired:now>=s.end,
+  return {source:'LOCAL_PROJECTION',freshness:'NOT_VERIFIED',pilot:s.pilot,mandate:s.mandate,health:s.health,expired:now>=s.end,
     pendingClosure:now>=s.end&&!['STOPPED','COMPLETED'].includes(s.pilot),
     verifiedByAttribution:{direct:2*attribution.direct,consistent:2*attribution.consistent,limited:0},
     rows,results,attribution,profile:legacy?'M11_PROJECTION':'CONTRACT',
@@ -113,4 +157,18 @@ export function report(s,now,witness={},profile=s?.profile){
     pcb09:witness.run===s.run && witness.assistanceComplete===true?autonomous:blank,
     debit:{post:posts,get:access.length-posts},calls:count('calls'),traffic:count('traffic'),
     receipts:count('receipts'),cpu:blank,cost:blank,withdrawable:blank}
+}
+
+// The host supplies the pinned ledger, never a caller-provided snapshot.
+// Freshness covers this primary read and journal check only.
+export async function currentReport(store,now,witness={}){
+  const unknown={status:'NOT_VERIFIED',freshness:'NOT_VERIFIED',verifiedPoints:0,points:0}
+  try{
+    return await store.verifiedRead((state,stamp)=>{
+      if(state.profile!=='CONTRACT'||!time(now))return unknown
+      const result=report(state,now,witness)
+      if(result.status==='NOT_VERIFIED'||result.results.NOT_VERIFIED)return unknown
+      return {...result,stamp,source:'GUARDED_PRIMARY',freshness:'AT_READ'}
+    })
+  }catch{return unknown}
 }

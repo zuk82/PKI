@@ -7,7 +7,7 @@ import {DAY,SLOT} from './baseline.mjs'
 import {command,journal,guardian,witness} from './guardian.mjs'
 import {stress} from './capacity.mjs'
 import {sample} from './guardian-meter.mjs'
-import {report} from './evidence.mjs'
+import {report,currentReport} from './evidence.mjs'
 
 const keys=await crypto.subtle.generateKey('Ed25519',false,['sign','verify'])
 const target={target:'local',run:'demo',version:8,epoch:1}
@@ -124,4 +124,120 @@ test('RA08 trace distinguishes MATCH and MISSED',()=>{
     assert.equal(statuses.filter(r=>r==='MATCH').length,+count)
     assert.equal(statuses.filter(r=>r==='MISSED').length,7-Number(count))
   }
+})
+
+for(const page of [1,2])for(const mode of ['direct','consistent','recovered','limited']){
+  test('RA01 RA05 page '+page+' of two '+mode,async()=>{
+    for(const offset of [0,1]){
+      const x=contractFixture()
+      x.plan.pages=2
+      const recover=['limited','recovered'].includes(mode)
+      x.reply=(q,reply)=>{
+        if(q.op!=='history')return
+        const rows=q.phase==='R'&&q.page===page?[{...x.rows[0],time:x.now+offset}]:[]
+        return reply({rows,more:q.page===1,final:true})
+      }
+      x.hook=(stage,op)=>{
+        if(stage!=='RESPONSE')return
+        if(op==='checkin'){
+          if(['consistent','limited'].includes(mode))x.rows[0].link=null
+          if(recover)throw Error('lost ACK')
+        }
+        if(x.calls.at(-1).phase==='R' && (op==='balance'||op==='history'))x.now+=7
+      }
+      await x.start()
+      await x.tick(slot)
+      if(recover){
+        const s=await x.read()
+        x.restart()
+        assert.ok(await x.engine.resume({authenticated:true,run:s.run,subject:s.subject,
+          release:s.release,version:s.version,owner:true,review:true,official:true,
+          drained:true,coverage:true,epoch:s.epoch,expires:s.end,wait:0,
+          access:s.open,cleared:s.blocks,noHiddenVeto:true}))
+        await x.tick(slot+SLOT)
+      }
+      const s=await x.read(), t=s.tasks[0], ok=!offset && mode!=='limited'
+      assert.equal(t.result,ok?(recover?'RECOVERED':'MATCH'):'REVIEW')
+      assert.equal(report(s,x.now).verifiedPoints,ok?2:0)
+      assert.equal(!!s.effect,!ok)
+      assert.equal(x.count('checkin'),1)
+      if(ok)assert.equal(t.observedAt,s.access[t.history[page-1]].at)
+    }
+  })
+}
+test('RA02 business observation survives restart, STOP available after clock correction',async()=>{
+  const e=await setup()
+  e.now+=10
+  assert.ok(e.guard.status().continuous)
+  e.restart()
+  e.now--
+  assert.equal(e.guard.status().continuous,false)
+  e.restart()
+  e.now+=DAY
+  assert.equal(e.guard.status().continuous,false)
+  assert.equal((await e.send('STOP')).status,'CUT_CONFIRMED')
+  e.restart()
+  assert.equal(e.guard.status().stopped,true)
+})
+test('RA02 rollback on final handoff or read outage and restart',async()=>{
+  for(const fault of ['clock','read']){
+    const e=await setup()
+    const original=e.j.read
+    e.x.hook=(stage,op)=>{
+      if(stage!=='CONFIRMED'||op!=='checkin')return
+      if(fault==='clock')e.now--
+      else e.j.read=()=>{throw Error('read')}
+    }
+    await e.x.tick(slot)
+    e.j.read=original
+    e.restart()
+    e.now+=DAY
+    assert.equal(e.guard.status().continuous,false)
+    assert.equal(e.x.count('checkin'),0)
+  }
+})
+test('RA04 VOID only before exposure and with no veto, H7 to H8',async()=>{
+  for(const fault of ['EXPOSED','STOP','H7','reserve','two']){
+    const x=contractFixture()
+    if(fault==='two')x.plan.pages=2
+    await x.start()
+    const day=fault==='H7'?6*DAY:0
+    x.hook=async(stage,op)=>{
+      if(!x.count('checkin')||op!=='history'||stage!==(fault==='EXPOSED'?'EXPOSED':'DEBIT'))return
+      x.now+=80001
+      if(fault==='STOP')await x.engine.stop(x.plan.run)
+      if(fault==='reserve')await x.store.change(s=>{s.tasks[0].reserve=2;return true})
+    }
+    await x.tick(slot+day)
+    x.hook=null
+    x.restart()
+    if(fault==='H7'){
+      assert.equal(await x.tick(first+7*DAY),'OFF')
+      await x.engine.finalize()
+    }else await x.tick(slot+SLOT)
+    const s=await x.read()
+    assert.equal(report(s,x.now).verifiedPoints,fault==='two'?2:0)
+    if(fault==='EXPOSED')assert.ok(s.blocks.includes('X'))
+    assert.equal(x.count('checkin'),1)
+    assert.equal(!!s.effect,fault!=='two')
+  }
+})
+test('RA05 primary read requires witness, integrity and independent freshness',async()=>{
+  const e=await setup()
+  await e.x.tick(slot)
+  const good=await e.x.read()
+  assert.equal(report(good,slot).freshness,'NOT_VERIFIED')
+  const result=await currentReport(e.x.store,slot)
+  assert.equal(result.verifiedPoints,2)
+  assert.equal(result.freshness,'AT_READ')
+  assert.deepEqual(result.stamp,e.j.read().ledger)
+  const x=contractFixture()
+  await x.start()
+  await x.tick(slot)
+  assert.equal((await currentReport(x.store,slot)).verifiedPoints,0)
+  const wrong=e.j.read()
+  wrong.ledger.digest='0'.repeat(64)
+  e.j.write(wrong)
+  assert.equal((await currentReport(e.x.store,slot)).verifiedPoints,0)
+  assert.equal(e.j.read().gap,'LEDGER')
 })

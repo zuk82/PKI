@@ -64,7 +64,7 @@ export function fixture(store=local(),guard){
 // Synthetic bounds for the offline CONTRACT profile. No operational evidence.
 export function contractFixture(store,guardian) {
   const x=fixture(store,guardian)
-  const row=()=>({guaranteed:true,arrivals:56,tail:1,other:[79000,3800000,60000,390000000],
+  const row=()=>({guaranteed:true,arrivals:56,tail:1,other:[79000,3800000,50000,390000000],
     rpc:100,duration:1000,reads:100,writes:100})
   Object.assign(x.plan,{profile:'CONTRACT',capacity:Array.from({length:7},row),
     calendar:{worker:250000,transit:50000,error:0,interval:86700000,wait:0,oneLoss:false,

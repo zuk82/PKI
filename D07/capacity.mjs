@@ -12,10 +12,15 @@ export function simulationCapacity(plan) {
 // 56 arrivals, 16 routine controls and 4 emergency units. Rejections cost
 // platform work even when no logical unit or D1 query is authorized.
 // Duration in milli-GB-s, storage and ingest in bytes.
+// 8 accesses, up to 35 intents including failure handling, four clock
+// samples per intent, 44 primary checks and 46 control samples. Allow 26
+// more samples for faults. A SELECT costs one read, a timestamp UPDATE
+// RETURNING costs another two reads and one write on local DO SQLite.
+export const guardianLimit=Object.freeze({reads:768,writes:256})
 export function stress(before,after) {
   if(![before,after].every(n=>integer(n)&&n<=100000))return null
   const rpc=76+after, door=rpc+before
-  const reads=rpc*256, writes=rpc*128
+  const reads=rpc*guardianLimit.reads, writes=rpc*guardianLimit.writes
   return {door,rpc,worker:Math.max(276,door+rpc),reads,writes,
     duration:rpc*15360,ingest:Math.max(766976,door*8192),
     workerCPU:door*8,objectCPU:rpc*250,d1Read:86400,d1Write:7200,

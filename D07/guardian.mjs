@@ -44,6 +44,13 @@ export function journal(sql,sync) {
           s.cut.epoch===s.epoch&&s.cut.version===s.version&&number(s.cut.at)&&s.cut.at<=s.time)))throw Error('incomplete journal')
       return s
     },
+    // An unreadable snapshot may still accept an atomic, one-way veto.
+    // Never reconstruct or overwrite the rest of the journal from memory.
+    latch(reason){
+      const result=sql(`UPDATE control SET body=json_set(body,'$.gap',
+        coalesce(json_extract(body,'$.gap'),?)) WHERE id=1 RETURNING id`,reason)
+      if(result.length!==1)throw Error('no journal')
+    },
     write(s){
       if(sql('UPDATE control SET body=? WHERE id=1 RETURNING id',JSON.stringify(s)).length!==1)
         throw Error('no journal')
@@ -65,18 +72,35 @@ export function guardian(db,key,clock,binding){
   function interrupt(reason){
     blocked=true
     try{
-      const s=read()
-      s.gap??=reason
-      db.write(s)
+      if(db.latch)db.latch(reason)
+      else {
+        const s=read()
+        s.gap??=reason
+        db.write(s)
+      }
     }catch{/* no durable claim when storage is unavailable */}
     return false
   }
+  // Persist each new high-water mark, merging it into an imminent write
+  // when possible. Never use this clock to extend the lifetime of a message.
+  function timed(merge=false){
+    const s=read(), now=clock()
+    if(!number(now)||now<s.time){
+      interrupt('CLOCK')
+      throw Error('clock rollback')
+    }
+    if(now>s.time){
+      s.time=now
+      if(!merge)db.write(s)
+    }
+    return s
+  }
   function status(){
     try{
-      const s=read()
+      const s=timed()
       return {stopped:!!s.cut,continuous:!s.cut&&!blocked&&!s.gap&&!s.pending}
     }catch{
-      blocked=true
+      interrupt('STORAGE')
       return {stopped:false,continuous:false}
     }
   }
@@ -109,7 +133,7 @@ export function guardian(db,key,clock,binding){
       }
       db.write(s)
       await db.sync()
-      const saved=read()
+      const saved=timed()
       if(!saved.messages.includes(p.message))throw Error('missing write')
       if(ordinary)return {status:'OK'}
       if(!s.cut || JSON.stringify(saved.cut)!==JSON.stringify(s.cut))return unknown()
@@ -122,30 +146,36 @@ export function guardian(db,key,clock,binding){
   return {dispatch,status,interrupt,
     reconcile(view){
       try{
-        const s=read()
+        const s=timed()
         if(s.pending || !same(s.ledger,view))return interrupt('LEDGER')
         return !s.cut && !blocked && !s.gap
       }catch{return interrupt('STORAGE')}
     },
     // Single writer offline bridge. STOP never awaits this writer.
     async begin(view){
-      if(!this.reconcile(view))return false
-      const s=read()
-      s.pending=true
-      db.write(s)
-      await db.sync()
-      const saved=read()
-      return !blocked && !saved.cut && saved.pending && !saved.gap && same(saved.ledger,view)
+      try{
+        const s=timed(true)
+        if(s.pending || !same(s.ledger,view))return interrupt('LEDGER')
+        if(blocked || s.gap || s.cut)return false
+        s.pending=true
+        db.write(s)
+        await db.sync()
+        const saved=timed()
+        if(!saved.pending || !same(saved.ledger,view))return interrupt('INTENT')
+        return !blocked && !saved.cut && !saved.gap
+      }catch{return interrupt('STORAGE')}
     },
     async confirm(view){
-      const s=read()
-      if(!s.pending || !stamp(view) || view.generation!==s.ledger.generation ||
-        view.revision!==s.ledger.revision+1)return interrupt('COMMIT')
-      s.pending=false
-      s.ledger=view
-      db.write(s)
-      await db.sync()
-      return this.reconcile(view)
+      try{
+        const s=timed(true)
+        if(!s.pending || !stamp(view) || view.generation!==s.ledger.generation ||
+          view.revision!==s.ledger.revision+1)return interrupt('COMMIT')
+        s.pending=false
+        s.ledger=view
+        db.write(s)
+        await db.sync()
+        return this.reconcile(view)
+      }catch{return interrupt('STORAGE')}
     }
   }
 }
@@ -175,7 +205,13 @@ export function witness(getGuard,generation){
     const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
     return {generation,revision:row.version,digest}
   }
-  return {view,check:async row=>getGuard().reconcile(await view(row)),
+  return {view, fault:()=>getGuard().interrupt('PRIMARY'),
+    async verified(row,project){
+      const stamp=await view(row)
+      if(!getGuard().reconcile(stamp))throw Error('unverified ledger')
+      return project(row.state,stamp)
+    },
+    check:async row=>getGuard().reconcile(await view(row)),
     begin:async row=>getGuard().begin(await view(row)),
     confirm:async row=>getGuard().confirm(await view(row))}
 }

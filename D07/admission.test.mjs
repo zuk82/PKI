@@ -31,7 +31,7 @@ test('FIX-05 legacy profile is explicit, missing capacity blocks contract',async
   assert.equal(await y.start(),'OFF')
 })
 test('FIX-05 separate vs combined write limits, seven days + H0 and H8',async()=>{
-  for(const [separateProven,max] of [[true,72800],[false,80000-7200-77*128-100]]){
+  for(const [separateProven,max] of [[true,72800],[false,80000-7200-77*256-100]]){
     for(const n of [max,max+1,75000]){
       const x=contractFixture()
       x.plan.envelope.separateProven=separateProven
@@ -46,9 +46,9 @@ test('FIX-06 one rejection on either side of RPC, totals and reserve',()=>{
   assert.equal(door.door,77)
   assert.equal(door.rpc,76)
   assert.deepEqual([post.rpc,post.reads,post.writes,post.duration,post.workerCPU,post.objectCPU],
-    [77,19712,9856,1182720,616,19250])
-  assert.equal(post.combinedWrite,17056)
-  assert.equal(post.combinedRead,106112)
+    [77,59136,19712,1182720,616,19250])
+  assert.equal(post.combinedWrite,26912)
+  assert.equal(post.combinedRead,145536)
   assert.equal(post.ingest,766976)
   assert.equal(stress(25,0).ingest,101*8192)
   assert.equal(stress(0,63).worker,278)

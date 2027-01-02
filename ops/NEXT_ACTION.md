@@ -156,3 +156,9 @@ Berikutnya — auditor independen membekukan PF6, mengulang bukti FIX-01–07 da
 Induk 28e883cbc1fc062e113732bf078eb7d4d2cbcbbd. PF7 hanya ops, induk PF6 11dc71613b04291526e5e0fbf91f328843f136b8. Tree D07 8f81236a22b71173099ba3f60ad383ce9eb45feb dan D07-PROD 324585f2530906cf8a8e1655996a99dc0328ad29 sama. Kedua hash manifest sesuai PF7, 24/24 dan 10/10. 287 tes PF6 lulus. Di RF1 node --test D07/reaudit.test.mjs menghasilkan 15 FAIL dan 2 kontrol PASS. Pertama RA01, 1 ms memicu MATCH keliru. Cursor SQLite workerd 300/392 baca, 52/68 tulis. Pengukur dari berkas modul setelah input-type inline tidak kompatibel dengan worker thread.
 
 Berikutnya — ikat waktu bukti dan laporan, perbaiki Guardian, biaya dan pemulihan GET. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## RF2 · D07-FIX-004-8E42 · RA01–05 koreksi P0 dan P1
+
+Induk 0ed2998b97da2493ba5c00bc1175e4f80912df28. Waktu penerimaan per halaman, validasi laporan dan jalur currentReport, penguncian waktu dan baca persisten jika SQLite dapat ditulis, VOID khusus GET R tanpa paparan, tanpa refund. 19/19 RA01/02/04/05 dan dua tes RA03 lulus. Normal workerd 276/360 baca, puncak jam bergerak 510/666 dan 170/222 tulis. Kontrak baru memakai 768/256, tes konstanta admission diselaraskan. RA06–08 masih RED.
+
+Berikutnya — serialisasi transaksi pendek, verifikasi minimum envelope dan perbaiki jejak simulasi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.

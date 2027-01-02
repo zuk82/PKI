@@ -22,6 +22,10 @@ export function ledger(db,observer) {
   }
   return {
     read,
+    async verifiedRead(project){
+      if(!observer)throw Error('no journal')
+      return observer.verified(await primaryRow(),project)
+    },
     async admit(day,release){
       // A new arrival must not race a chain of owner CAS writes for its number.
       const path='$.daily.'+JSON.stringify(String(day))

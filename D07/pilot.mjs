@@ -268,7 +268,8 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             n.g++
           }
           s.open=key
-          s.access[key]={op,page,task:t.id,day,owner,epoch:s.epoch,seq:++s.seq,state:'DEBIT'}
+          s.access[key]={op,page,task:t.id,day,owner,phase,epoch:s.epoch,seq:++s.seq,state:'DEBIT',
+            debitAt:post?t.debitAt:clock()}
           if(post) {
             const a=s.access[key]
             a.delay=s.finalDelay
@@ -281,9 +282,21 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         await hook('DEBIT',op,key)
         const start=clock()
         const transition=(from,next)=>store.change(s=>{
-          guard(s)
-          const a=s.access[key]
-          check(s.open===key&&a.state===from&&!a.consumed)
+          const a=s.access[key], now=clock()
+          check(s.open===key && a.state===from && !a.consumed && a.op===op &&
+            a.task===job.id && a.owner===owner && a.epoch===job.epoch && now>=a.debitAt)
+          // Only a never-exposed R GET after an acknowledged POST is voidable.
+          // All vetoes except identity lifetime still apply. No refund or retry here.
+          if(from==='DEBIT' && phase==='R' && !post && identity!==null &&
+             !fitsIdentity(now,1) && get(s).attempt==='ACK'){
+            guard(s,0,now,{...control.status()},identity)
+            check(a.exposed===undefined && a.authorized===undefined && a.sent===undefined)
+            a.state='VOID'
+            s.open=null
+            defer(s,get(s),now)
+            return false
+          }
+          guard(s,10000,now)
           if(post)check(s.effect===job.id && get(s).post===key &&
             (from==='DEBIT'?intactDeadline(s,get(s),a):validReady(s,get(s))))
           if(next==='EXPOSED') {
@@ -301,7 +314,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           }
           return true
         })
-        await transition('DEBIT','EXPOSED')
+        if(!await transition('DEBIT','EXPOSED'))return null
         await hook('EXPOSED',op,key)
         const request={...challenge,start,nonce:crypto.randomUUID(),stage:'final'}
         const proof=control.authorize({...request})
@@ -351,6 +364,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           check(s.open===key&&a.consumed&&(!post||validReady(s,t)))
           a.state='SEALED'
           a.status=response.status
+          a.sent=at
           a.at=received
           if(post){t.sent=at;s.last=at+job.error;extendReady(t,a,clock()+job.error+s.finalDelay)}
           s.open=null
@@ -363,7 +377,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             s.owner=null
             settle(s,clock())
           } else {
-            finish(s,t,data)
+            finish(s,t,data,key)
             if(post && s.owner===null)return 'YIELD'
           }
           return true
@@ -378,8 +392,16 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           identity=sampled
         }
         let rows=[],changes,final=true
+        const history=[]
         for(let i=1;i<=job.pages;i++){
-          const page=await access('history',i,(s,t,data)=>{
+          const page=await access('history',i,(s,t,data,key)=>{
+            // Bind each page to its own receipt. Repeated CAS callbacks replace
+            // the same entry; later pages never move the first row's deadline.
+            history[i-1]=key
+            const a=s.access[key]
+            a.final=data.final
+            a.more=data.more
+            a.head=data.rows[0]??null
             const row=data.rows.find(r=>r.id===job.anchor)
             if(row)check(verifyAnchor(row,s),'ANCHOR')
             // Include page boundaries. Keep rows stable across CAS retries and
@@ -393,15 +415,23 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           rows.push(...page.rows)
         }
         check(changes!==null)
-        return !!await access('balance',0,(s,t,v)=>{
+        return !!await access('balance',0,(s,t,v,key)=>{
+          const balance=s.access[key]
+          balance.value=v.balance
           if(phase==='B'){
             check(final && !changes.length && v.balance===job.balance)
             t.before=v.balance
+            t.beforeKey=key
             t.phase='ELIGIBLE'
             s.health='OK'
           } else {
             t.observed=v.balance
-            const outcome=credit(t,changes,v.balance,final,clock(),s.seen)
+            t.history=history
+            t.balanceKey=key
+            const source=history.find(k=>s.access[k].head!==null)
+            const receipt=source?s.access[source].at:balance.at
+            check(receipt<=balance.at)
+            const outcome=credit(t,changes,v.balance,final,receipt,s.seen)
             s.owner=null
             if(outcome==='WAIT'){
               s.wait=Math.max(s.wait,clock()+job.error+(t.round===1?SLOT:2*SLOT))
@@ -447,7 +477,10 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           const t=s.tasks.find(t=>t.id===job.id)
           // Preserve actual call time if this owner survives a response
           // fault. A true crash may leave only the authorization lower bound.
-          if(handoff && t?.post===handoff.key && s.open===handoff.key)t.sent=handoff.at
+          if(handoff && t?.post===handoff.key && s.open===handoff.key){
+            t.sent=handoff.at
+            s.access[t.post].sent=handoff.at
+          }
           if(t && t.attempt==='NONE' && t.b) s.wait=Math.max(s.wait,clock()+(t.b===1?SLOT:2*SLOT))
           if(t && t.round) s.wait=Math.max(s.wait,clock()+(t.round===1?SLOT:2*SLOT))
           return hold(s,error?.message==='ANCHOR'?'ANCHOR':'UNCERTAIN')
