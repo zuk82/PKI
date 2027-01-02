@@ -4,3 +4,5 @@ M1 · Kontrak, penyimpanan dan batas OFF. SHA tonggak adalah commit yang menamba
 
 Kontrol PKI-INFRA-001 3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271. Baseline D05 f9391b31015182febc43cc9a1be33537fa4014c9. R4 ZIP 1eed4dfcf025ef1020099eee0d7503aca92811f8a6eab1cf95e62006fe3e8eb6.
 Main d732f17 tidak memuat workflow. Registry kontrol tidak mencakup D07. CI NOT_EXECUTED, run dan attempt tidak ada. Node 24.22.3 lokal. D05 verify.mjs dan 140 tes tests/*.test.mjs lulus pada baseline. Tanpa akses produksi. D06 BLOCK, D07 OFF.
+
+M2 · M1 remote 0b4a5e7ad52989fb24c77fe4e2f837e68b4bb2ec. 29 tes lokal lulus pada percobaan pertama termasuk simulasi SQLite, 196 slot, 35 G, 7 P, H8, STOP dan gangguan. Berikutnya validasi D1 emulator, penguatan pemulihan dan pelaporan.

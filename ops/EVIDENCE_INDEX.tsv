@@ -1,2 +1,3 @@
 id	target	mode	result	run_id	attempt	reproduce
 M1	D07	LOCAL_ONLY	3 PASS	-	-	node --test D07/contracts.test.mjs
+M2	D07	LOCAL_ONLY	29 PASS	-	-	node --test D07/*.test.mjs

@@ -1,3 +1,4 @@
 id	status	scope	next
 D07	OFF	M1 kontrak	implementasi siklus
 D06	BLOCK	aktivasi	tidak berubah
+D07	OFF	M2 siklus	emulator D1
