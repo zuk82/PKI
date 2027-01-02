@@ -102,3 +102,9 @@ Berikutnya — selaraskan enam dokumen dan verifikasi ulang. LOCAL_ONLY, CI NOT_
 Induk remote e00e281ae3236f35d39de4fcdfb26fe5ab5e8aa1. PD-DL-01 dan PD-DL-02 ditangani dalam desain. Enam dokumen dan tiga skrip tercakup manifest. 42 kasus lama identik, 10 tambahan. Model menghitung ulang tabel dasar dan cadangan, status G6 tetap BLOCK sampai prasyarat operasional terbukti. Bukti baru P1–P8 sekunder dari Dev Lead.
 
 Berikutnya — verifikasi clone remote dan ulangi reproduksi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run atau attempt. D07 OFF, D06 BLOCK.
+
+## PD9 · D07-PROD-REV-2B73 · READY FOR INDEPENDENT DESIGN RE-AUDIT
+
+Induk remote 9c0207d8245920cf1b4c3affe315b5830f014106. [Kandidat PD8](https://github.com/zuk82/PKI/tree/9c0207d8245920cf1b4c3affe315b5830f014106/D07-PROD) dan [cara reproduksi](../D07-PROD/D07-PROD-TEST-MATRIX.md). Clone baru bersih. Manifest 9/9, SHA-256 2c1191e6f5917fa7f392ef8a4bf4ae9e2986652e284f5468e84b2556656f7641. Tiga skrip diulang, hasil 14 profil M11 sesuai dan 8 BLOCK dalam model. STOP tanpa D1 dan hitungan tiga profil sesuai model. Diff dan pemeriksaan pola bersih. 42 kasus lama identik. Belum ada bukti runtime, C1, biaya dan izin. PD9 hanya ops.
+
+Berikutnya — audit independen atas PD8 dan keputusan Dev Lead serta Owner. LOCAL_ONLY, CI NOT_EXECUTED tanpa run atau attempt. D07 OFF, D06 BLOCK.
