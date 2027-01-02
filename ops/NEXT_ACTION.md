@@ -192,3 +192,9 @@ Berikutnya — Fetch RF6 dari GitHub, uji ulang dari checkout bersih termasuk lo
 Induk 0226d1d35d3f0b7153742ac6bd4714285561f516. Ambil RF6 melalui fetch GitHub. Checkout terpisah bersih sebelum dan sesudah uji. PASS 324 D07, 140 baseline, D05, 18 kombinasi tambahan, D1 dan DO SQLite, 1.176 simulasi loss, kalender dan anggaran. Matriks 27 PASS, 23 PARTIAL, O06 NOT_EXECUTED, V10 NOT_VERIFIED. Bukti dan batas ada di ops/D07-PROD-FIX-004.md. RF7 hanya ops.
 
 Berikutnya — Auditor independen membekukan RF6 dari induk checkpoint ini, mengulangi RF1 RED dan RF6 GREEN, menilai S13, P10, P13 dan risiko tersisa. Dev Lead dan Owner memutuskan penerimaan. Tanpa izin aktivasi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## FI1 · D07-FIX-005-4C91 · Baseline RF7 dan reproduksi RED
+
+Induk 10c790918bb3cf79d74bbc165950564b51adfb98. RF7 head acuan berinduk langsung RF6 0226d1d35d3f0b7153742ac6bd4714285561f516, beda hanya ops. Tree D07 dan D07-PROD serta SHA-256 sesuai laporan RF7, 26/26 dan 10/10. node --test D07/integrity.test.mjs pada kode RF6 menghasilkan 8 FAIL mencakup enam temuan, 3 kontrol PASS. Pertama RF-A01, amount pecahan dibulatkan menjadi 2.
+
+Berikutnya — Perbaiki bentuk numerik, kalender dan waktu terminal. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
