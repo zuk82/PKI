@@ -1,5 +1,7 @@
 # D07 · Matriks pengujian dan penerimaan independen
 
+**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **42 kasus asli tetap NOT_EXECUTED pada integrasi produksi.** Hasil model offline dicatat terpisah di bawah. Gunakan matriks ini untuk mengaudit rancangan dahulu. Implementasi dan pengujian layanan memerlukan mandat baru. D07 OFF, tambahan aktivasi D06 BLOCK.
@@ -119,3 +121,62 @@ Pada 360 dua halaman, H4 mulai 04.45. Ready M11 ideal 10.45 ditambah 10 detik. R
 | V10 · I/V | Lima endpoint diketahui tetapi respons, izin atau tarif belum sah | G1/G6 tertahan. Tidak ada rotasi otomatis atau penandatanganan DID oleh runtime | K N |
 
 Bukti LOCAL_ONLY terbatas pada reproduksi SQLite dan model V01–V09. Model kalender memakai waktu relatif H1, last awal sehari sebelumnya, semua hak dan profil UTC sintetis, final pada R pertama, maksimum dua halaman, satu penulis, satu slot per tugas per fase. Tidak memodelkan seluruh kontrak, keterlambatan transaksi tambahan, autentikasi atau fault produksi. Model STOP mengasumsikan jurnal sehat untuk kasus positif. Verifikasi I/V, pengukuran akun, 42 kasus asli sebagai integrasi dan V10 belum dijalankan. Tidak ada CI.
+
+## WO-PKI-D07-PROD-FIX-003 · Evaluasi per kasus
+
+Cakupan LOCAL_ONLY. Kolom lokal menilai bagian yang dapat diuji pada kontrak offline. PASS berlaku pada kondisi yang disebut. PARTIAL berarti ada variasi atau alat ukur yang masih kurang. NOT_VERIFIED memerlukan fakta eksternal. Seluruh penerimaan integrasi lengkap I dan operasi V tetap NOT_EXECUTED. Bukti berasal dari berkas *.test.mjs bernama di kolom kanan dalam D07 atau skrip offline di paket ini. [Ringkasan dan eksekusi ulang](../ops/D07-PROD-FIX-003.md). Kriteria asli di atas tetap berlaku.
+
+| Kasus | Lokal | Bukti dan batas |
+|---|---|---|
+| A01 | PASS | contracts, emulator. OFF tetap 404, scheduled OFF, nol egress |
+| A02 | PASS | boundaries, guardian, emulator. 196 slot, 35 GET, 7 POST, 7 MATCH, 14 poin, restart dan H8 |
+| A03 | PASS | boundaries. Dua halaman 49 GET atau 56 dengan R terpisah per pekan |
+| A04 | PASS | boundaries, recovery, loss. Dini, terlambat, UTC dan transit |
+| A05 | PARTIAL | boundaries, loss. Slot hilang, H3/H7, MISSED. Cakupan pengantaran eksternal belum tersedia |
+| A06 | PASS | boundaries, pilot, emulator. Serentak 55–57 SQLite, duplikat berpasangan D1, missing |
+| A07 | PASS | boundaries, admission. Interval ±1 ms, kedua kunci, UTC |
+| A08 | PARTIAL | recovery, boundaries, calendar. B tiga kali, R lintas hari, kuota sintetis. Belum semua urutan penghabisan nyata |
+| A09 | PARTIAL | guardian, pilot. Respons hilang dan duplikat. Stub scheduled produksi belum ada |
+| S01 | PASS | fix, bounds, pilot. DL-01 dan tambahan kedatangan setelah konsumsi |
+| S02 | PARTIAL | guardian, pilot. Sebelum START dan 25 pasangan akses/tahap. Belum semua titik injeksi antar-instruksi |
+| S03 | PASS | guardian. STOP saat POST tertunda dan RESPONSE di tiap jenis akses, beda cut/drain |
+| S04 | PASS | guardian. Primer mati/pulih, resi hilang dan restart objek pada pengujian lokal terpisah |
+| S05 | PARTIAL | guardian. Platform gagal, UNKNOWN dan gap persisten. Jalur administratif nyata belum diuji |
+| S06 | PARTIAL | guardian, recovery. Replay, versi, target, pensiun. Rollback serentak tak terlihat belum teratasi |
+| S07 | PARTIAL | fix, guardian. Veto yang terlihat menahan. Sumber pencabutan resmi belum terikat |
+| S08 | PARTIAL | pilot, recovery. STOP dan retire. Belum semua balapan lease lama dengan pemilik baru |
+| S09 | PARTIAL | bounds, recovery, guardian. Konfirmasi hilang, niat menggantung, D1 mati. Belum memutus tiap mutasi cloud |
+| S10 | PARTIAL | recovery, emulator, measure. CAS dan ACK. Amplop 3Q dihitung, retry internal belum diukur |
+| S11 | PARTIAL | guardian, recovery. Isi berbeda pada revisi sama, restore, pending. Migrasi skema nyata belum diuji |
+| S12 | PASS | recovery, bounds. Bukti X, R saja, wait, bantuan, larangan setelah STOP |
+| S13 | PARTIAL | recovery, bounds, boundaries. 1.550/1.551, expiry dan identitas. Jam CPU beku belum diukur |
+| P01 | PARTIAL | pilot, recovery. Ikatan subjek sintetis. Identitas Bearer resmi belum terbukti |
+| P02 | PASS | boundaries. 401 dan 403 pada empat operasi, restart tanpa kirim baru |
+| P03 | PARTIAL | recovery, pilot. Delay numerik dan veto. Parser HTTP-date dan header nyata belum ada |
+| P04 | PARTIAL | pilot, guardian. Timeout sintetis dan in-flight. DNS/TLS, pembatalan stream belum diuji |
+| P05 | PARTIAL | recovery, emulator. 302 ditahan, egress ditolak. Belum ada transport URL produksi |
+| P06 | PARTIAL | contracts, history. Skema, kunci ganda, kedalaman dan ukuran. Kompresi dan log cloud belum diuji |
+| P07 | PASS | fix, bounds. DL-02, wait 12 jam, putus dan batas ±1 ms |
+| P08 | PASS | fix, bounds, recovery, pilot. DL-03, acuan, subjek, impor dan konflik |
+| P09 | PARTIAL | fix, history. Finalitas gabungan dan acuan. Snapshot penyedia belum terikat |
+| P10 | PASS | fix, bounds, boundaries. DL-05, sent, authorized dan galat waktu tanpa link |
+| P11 | PARTIAL | history. 54 kasus DL-06 utuh. Ekor maksimum dengan sisipan konkuren penyedia belum diuji |
+| P12 | PASS | pilot, recovery, boundaries. ACK, bukti cacat, NO_AWARD dan koreksi tanpa kredit ulang |
+| P13 | PASS | boundaries, reconcile. Direct, consistent, RECOVERED, limited, bantuan dan ID berulang |
+| P14 | PARTIAL | recovery, bounds. Impor C1 sintetis. Migrasi aktual dan status D06 belum dibuktikan |
+| O01 | PARTIAL | budget, admission, measure. Proyeksi dan batas. CPU cloud belum diukur |
+| O02 | PARTIAL | guardian, admission. Biaya penolakan, STOP dan replay. Belum uji trafik liar atau ingest penuh |
+| O03 | PASS | boundaries, emulator, guardian. H8 tanpa perubahan ledger atau jurnal. Cron produksi tidak dipasang |
+| O04 | PARTIAL | admission dan diff dari PD9. Isolasi sumber. Inventaris v2 aktual belum diperiksa |
+| O05 | PASS | boundaries, guardian, recovery. Tanpa bantuan harian dan laporan tak lengkap NOT_VERIFIED |
+| O06 | NOT_EXECUTED | Pilot nyata dan tagihan di luar mandat |
+| V01 | PASS | repro, calendar. 14 kombinasi dan 8 BLOCK |
+| V02 | PASS | calendar, admission. Bukti dan input cacat |
+| V03 | PASS | calendar, loss, admission. 298 menit bersyarat dan +1 ms |
+| V04 | PASS | calendar, admission, boundaries. Galat dan gabungan lag + transit |
+| V05 | PASS | calendar, recovery. Kuota dan R lintas hari |
+| V06 | PASS | calendar, admission. Indeks 195 dan interval 1.460 menit |
+| V07 | PASS | budget, guardian. 16+1 dan empat unit, sekali putus, D1 absen |
+| V08 | PASS | budget, guardian. Platform gagal atau jatah habis, tanpa bukti tetap UNKNOWN |
+| V09 | PASS | budget, admission. Tiga profil, stres dengan penolakan dan batas bersama |
+| V10 | NOT_VERIFIED | G1/G6 BLOCK. Hak, tarif dan respons nyata belum terbukti |

@@ -28,3 +28,4 @@ PF2	42d2da8488bd50d8396bd157cdd6bd3c7eec7007	LOCAL_ONLY	Perbaikan verifikasi, at
 PF3	26e7722420063cf98815550612025059a65a93d6	LOCAL_ONLY	Penjaga STOP dan kontinuitas	-	-	D07/guardian.test.mjs
 PF4	d098879c6298e5c03b55b1e3f2d917203578c2cc	LOCAL_ONLY	Regresi dan batas tambahan	-	-	D07/boundaries.test.mjs
 PF5	f403e2085ebbcc8afc52f2aee663e859d396d37a	LOCAL_ONLY	Audit mandiri dan koreksi tambahan	-	-	D07/boundaries.test.mjs
+PF6	36d791b3081e0565549107dca10fa81c72a9ca8f	LOCAL_ONLY	Kandidat akhir perbaikan offline FIX-01–07	-	-	ops/D07-PROD-FIX-003.md

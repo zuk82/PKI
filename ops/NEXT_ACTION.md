@@ -138,3 +138,9 @@ Berikutnya — audit mandiri pada sisa identitas antarhalaman, keutuhan laporan 
 Induk f403e2085ebbcc8afc52f2aee663e859d396d37a. Pada PF4 dengan tiga tes audit boundaries baru didapat HELD akibat jeda antarhalaman, 2 poin saat waktu transaksi hilang di proyeksi dan PROCESSED ketika transit diabaikan. Ketiganya diperbaiki. Tambah uji lag gabungan, kuota, jam, segel, 55–57 serentak, metode ditolak dan status shutdown. 286/286 D07 lulus termasuk 204 asli. Ukur puncak D1 84/110 dengan pengikat jurnal, 57/75 tanpa. Tes ini belum audit independen.
 
 Berikutnya — finalisasi dokumen, evaluasi 52 kasus, ulang pada kandidat bersih. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
+## PF6 · D07-PROD-FIX-3A92 · Kandidat akhir perbaikan offline FIX-01–07
+
+Induk 36d791b3081e0565549107dca10fa81c72a9ca8f. Penguatan terakhir memeriksa hasil admit sebelum digest dan validitas metadata jurnal. Uji mandiri 287/287 D07, 140/140 baseline dan D05 lulus. Penilaian 52 ID dan hitungan ulang biaya lihat [laporan](D07-PROD-FIX-003.md). Manifest D07 24 dan D07-PROD 10.
+
+Berikutnya — fetch SHA kandidat dan jalankan seluruh perintah dari checkout bersih serta periksa batas diff. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.

@@ -37,7 +37,14 @@ export function ledger(db,observer) {
         RETURNING json_extract(body,?) AS n
       `).bind(path, path+'.n',path+'.n',
                release.run,release.first,release.release,...(observer?[prior.version]:[]),path+'.n').first()
-      if(observer)await confirm(prior.version)
+      if(observer){
+        // The admit SQL is a mutation too. Never pin an arbitrary readback
+        // merely because its revision advanced by one.
+        const expected=prior.state.daily[day]??={g:0,p:0,slots:[]}
+        expected.n=(expected.n??0)+1
+        if(result?.n!==expected.n)throw Error('uncertain arrival')
+        await confirm(prior.version,JSON.stringify(prior.state))
+      }
       return result?.n
     },
     async change(fn) {

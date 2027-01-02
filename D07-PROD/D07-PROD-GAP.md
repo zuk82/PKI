@@ -1,5 +1,7 @@
 # D07 · Kesiapan dari simulasi ke operasi
 
+**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **Keputusan teknis sementara — pertahankan mesin M11.** Implementasi aktif belum ada. Menyalakan variabel lingkungan tidak mengubah Worker ini menjadi pelaksana. D07 MODE=OFF, D06 BLOCK untuk aktivasi tambahan. Kondisi layanan, C1 dan biaya aktual NOT_VERIFIED.
@@ -58,3 +60,9 @@ Tambahkan contracts, emulator dan recovery untuk keluaran OFF, kontrol negatif, 
 | P1–P8 | Register arsitektur memasukkan lima endpoint dari laporan Dev Lead, bukti sekunder karena CONNECT 403 | Kontrak respons, ikatan identitas, reset, finalitas, laju, biaya, izin dan pencabutan efektif tetap NOT_VERIFIED |
 
 Perubahan terbatas pada desain dan simulasi. Tidak mengubah Core M11, DL-01–06 atau status penerimaan. Lihat [bukti dan batas simulasi](D07-PROD-TEST-MATRIX.md).
+
+## D07-PROD-FIX-3A92 · Batas integrasi setelah koreksi
+
+[Kontrak offline](../D07/README.md) mencakup gerbang kalender, kapasitas, STOP Ed25519, pengikat jurnal dan logika reward. Uji kelas DO SQLite di workerd memakai kunci sintetis, waktu uji, restart runtime dan penyimpanan lokal. Uji lain memakai SQLite Node sebagai penjaga dan binding D1 Miniflare sebagai ledger. Komposisi ini belum membuktikan rilis dua Worker, urutan antar-RPC saat cold start, anggaran CPU atau keutuhan di cloud.
+
+Belum ada kontrol Termux, verifikasi resi dari kanal nyata, pemantauan gap platform, penegakan batas trafik dan kueri setiap invokasi di cloud, kepastian kuota, penyegelan arsip independen, pengukuran jam, pengendalian timeout stream, bukti migrasi atau bukti P1–P8 yang memadai. Sumber input kapasitas dan izin di fixture bersifat sintetis. Benarkan pemetaan bukti sebelum memakai hasil gerbang. Jalur pemulihan sengaja tidak membuka kembali gap jurnal. Lihat [matriks](D07-PROD-TEST-MATRIX.md) untuk variasi yang tersisa.

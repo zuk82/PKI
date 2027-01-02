@@ -49,3 +49,10 @@ Jalankan node D07/measure.mjs untuk mengulang pengukuran D1 lokal. Perbandingan 
 ## D07-FIX-6C21 · Urutan riwayat
 
 Pada fase B dan R, periksa semua baris halaman yang diterima bersama halaman sebelumnya sebelum memotong di acuan atau menyimpan fakta C1. ID harus unik dan waktu transaksi harus turun ketat. Tanpa bukti pemecah seri, dua transaksi dengan waktu sama menahan keputusan. Batas ini berlaku antartransaksi saja. Aturan waktu sent DL-05 tetap berlaku. Jangan mengurutkan ulang respons atau mengambil halaman tambahan setelah acuan ditemukan. Pada pelanggaran urutan, tahan akses X untuk rekonsiliasi. Setelah POST pertahankan efek tertunda tanpa mengakui poin. Ulangi dengan node --test D07/history.test.mjs.
+
+## D07-PROD-FIX-3A92 · Profil uji
+
+- fixture memakai M11 untuk mereproduksi kalender dan proyeksi points historis. contractFixture memakai CONTRACT dengan batas kapasitas sembilan tanggal dan profil kalender eksplisit. Keduanya SYNTHETIC. Worker dan konfigurasi OFF tetap sama. Panggilan simulator.stop lama hanya alat injeksi kendali tepercaya.
+- guardian.mjs memeriksa pesan Ed25519 tanpa D1. guardian.test.mjs menguji door, jurnal, STOP, gangguan dan restart workerd DO SQLite. Parameter observer pada ledger mengaktifkan pengikatan niat dan digest dalam skenario khusus. Tidak ada jalur HTTP ke model. Kontrak beroperasi dengan satu penulis. Konflik tak terjelaskan menutup akses.
+- Gunakan verifiedPoints untuk kredit. M11_PROJECTION dapat menampilkan dua points historis untuk limited. CONTRACT melaporkan REVIEW, E tetap, nol kredit. Lihat [aturan](../D07-PROD/D07-PROD-ARCHITECTURE.md).
+- Ulangi [prosedur verifikasi](../ops/D07-PROD-FIX-003.md) di checkout bersih. Pemetaan uji per kasus ada di [matriks](../D07-PROD/D07-PROD-TEST-MATRIX.md). Semua hasil LOCAL_ONLY dan biaya nyata NOT_VERIFIED.

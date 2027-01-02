@@ -315,3 +315,24 @@ test('FIX-02 owner distinguishes unknown, cut, flight, drain and revocation',asy
   facts.provider={...common,revoked:true}
   assert.equal(state().provider,'REVOKED_PROVIDER')
 })
+
+test('audit wrong body on admit readback cannot become the next journal digest',async()=>{
+  const e=await setup(), db=new DatabaseSync(':memory:')
+  db.exec(schema)
+  const port=ledger({withSession:()=>({prepare(sql){
+    const q=db.prepare(sql)
+    return {first:()=>q.get(),bind:(...args)=>({run:()=>({success:true,meta:q.run(...args)}),
+      first:()=>{
+        const result=q.get(...args)
+        db.exec("UPDATE d07_state SET body=json_set(body,'$.balance',42)")
+        return result
+      }})}
+  }})},e.observer)
+  const x=contractFixture(port,e.control)
+  assert.equal(await x.start(),'READY')
+  assert.equal(await x.tick(slot),'HELD')
+  assert.equal(x.calls.length,0)
+  assert.ok(e.store.read().pending)
+  e.restart()
+  assert.equal(e.guard.status().continuous,false)
+})

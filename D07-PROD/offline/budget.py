@@ -61,3 +61,20 @@ def scenario(platform=True,lost=True):
  assert cut and seq==1 and not sum(reserved.values())
 for args in [(True,True),(True,False),(False,True)]:scenario(*args)
 print('STOP checks OK, D1 calls 0')
+
+# Validate the new platform charges independently of the JS implementation.
+rows=b.split('## FIX-05 dan FIX-06')[1].split('|---|')[-1].split('\n\n')[0].splitlines()[1:]
+assert len(rows)==4
+for line,(a,denied) in zip(rows,[(0,0),(1,0),(0,1),(1,1)]):
+ worker=76+a+denied
+ rpc=76+denied
+ assert list(map(int,line.split('|')[1:-1]))==[
+  a,denied,worker,rpc,256*rpc,128*rpc,worker*8,rpc*250,8192*worker,rpc*120*128]
+ assert 7200+rpc*128<=17056 and 86400+rpc*256<=106112
+ assert max(276,worker+rpc)==276 and max(766976,worker*8192)==766976
+print('rejections OK, combined writes up to',7200+rpc*128)
+ids=re.findall(r'^\| ([ASPOV]\d\d) ·',t,re.M)
+evaluated=re.findall(r'^\| ([ASPOV]\d\d) \| (PASS|FAIL|PARTIAL|NOT_VERIFIED|NOT_EXECUTED) \|',t,re.M)
+assert len(ids)==len(set(ids))==len(evaluated)==52 and sorted(ids)==sorted(k for k,v in evaluated)
+from collections import Counter
+print('LOCAL_ONLY',len(ids),Counter(v for k,v in evaluated))

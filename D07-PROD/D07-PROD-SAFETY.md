@@ -1,5 +1,7 @@
 # D07 · Kendali, STOP dan pemulihan
 
+**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **Aturan keputusan** — jika satu syarat pengiriman tidak diketahui, hentikan sebelum jaringan. Jika satu POST mungkin telah dikirim, jangan kirim lagi. D07 OFF, D06 BLOCK. Seluruh prosedur di bawah untuk implementasi yang kelak diotorisasi.
@@ -100,3 +102,33 @@ Pintu memisahkan pesan darurat bertanda tangan sebelum antrean kontrol biasa. Pe
 Contoh 16/16 biasa habis, D1 mati, platform sehat. STOP pertama mengubah urutan cut sekali tetapi resi hilang, Owner melihat UNKNOWN. STOP kedua mengembalikan resi, STATUS membuktikan larangan, RECOVER-CONTROL memeriksa ulang jurnal bila dibutuhkan. Sisa darurat berturut-turut 3, 2, 1, 0. D1 diselaraskan kemudian memakai anggaran administratif yang tersedia. Tidak ada pembukaan kembali. CUT_CONFIRMED tidak membuktikan drain atau pencabutan penyedia.
 
 Cadangan ini batas internal desain. Cloudflare tidak menyisihkan slot jaringan, CPU atau antrean fisik berdasarkan pembagian ini. Jika platform gagal, jurnal hilang, biaya melampaui asumsi, perintah tidak sampai atau bukti belum cukup sesudah jatah habis, pertahankan UNKNOWN dan segera gunakan pemutusan alternatif di atas. Jangan menunggu hari berikut atau mengganti objek. Penolakan pengulangan tambahan tidak boleh menghapus larangan. Jika dibutuhkan lebih dari empat panggilan untuk memperoleh bukti, catat kegagalan sasaran kendali. Tanpa uji runtime dan ruang akun yang terbukti, G6 tetap BLOCK.
+
+## FIX-01, FIX-02 dan FIX-06 · Kontrak korektif yang berlaku
+
+WO-PKI-D07-PROD-FIX-003. [Penjaga offline](../D07/guardian.mjs) memakai kelas SQLite sintetis pada [uji lokal](../D07/guardian.test.mjs). OFF tetap statis. Bagian ini memperjelas ketentuan pesan sebelumnya. ROUTINE hanya meniru biaya kontrol biasa tanpa hak mengaktifkan apa pun. START dan resume nyata tetap memerlukan otorisasi terpisah.
+
+### Pesan dan hak minimum
+
+Objek dipatok pada target dan run tunggal yang tidak dapat dipakai ulang. Pintu dan penjaga memeriksa Ed25519 dengan kunci verifikasi tetap. Bodi adalah array JSON kanonik UTF-8 berurutan domain D07-OFFLINE-1, target, run, aksi, operation, message, version, epoch, issued, expires. Bodi dan tanda tangan dibatasi 4 KiB, tanpa bidang tambahan. Kunci privat uji dibuat sementara di Node. Operation menunjuk satu maksud STOP. Message baru diperlukan untuk setiap transmisi, termasuk STATUS dan RECOVER. Keduanya hanya memeriksa resi. Gunakan UUID acak, catat operation bersama run sebelum pengiriman pertama. Jangan simpan bahan autentikasi di laporan.
+
+Pesan berlaku maksimum 60 detik dengan expires eksklusif. Penjaga memakai waktu server sesudah verifikasi. Toleransi jam perangkat mendahului server maksimum 5 detik, tanpa menambah waktu sesudah expires. Bila jam salah, sinkronkan dari sumber tepercaya lalu tandatangani ulang. Tidak perlu tantangan atau pembacaan status tambahan. Tolak jam server mundur dan tahan akses. Bila waktu tidak dapat dibuktikan gunakan kendali alternatif. Versi dan epoch terdahulu hanya diterima pada operasi darurat untuk target tetap, tanpa hak membuka izin. Nilai masa depan, replay message, target salah dan tanda tangan cacat ditolak. Sesudah 90 detik, jangan mengirim ulang amplop lama. Pakai operation sama dengan message dan waktu baru.
+
+Penjaga menetapkan larangan dalam giliran sinkron setelah autentikasi dan sebelum menunggu sync. Cut pertama menaikkan versi dan epoch tepat sekali. Seluruh kelanjutan wajib memeriksa larangan ini, termasuk tepat sebelum transport. Konfirmasi hanya setelah sync dan baca balik resi yang sama. Tidak ada antrean atau akses D1 dalam handler tersebut. Pengulangan dengan operation sama mengembalikan resi awal. Reset penghitung UTC tidak menyentuh larangan, epoch atau ID terpakai. Penolakan pintu dan sesudah RPC memiliki biaya berbeda sesuai [anggaran](D07-PROD-BUDGET.md).
+
+| Keadaan | Fakta yang dapat disimpulkan dan tindakan |
+|---|---|
+| REQUESTED, pesan tidak tiba | Owner mencatat maksud. Penjaga tidak tahu. Hasil Owner UNKNOWN |
+| Diterima, persistensi belum terbukti | Blokir lokal segera, jangan terbitkan resi. UNKNOWN di luar. Jika penulisan gagal, catat gap sejauh penyimpanan masih memungkinkan |
+| Tersimpan tetapi resi hilang | Larangan tetap berlaku. Owner tetap UNKNOWN sampai STOP baru, STATUS atau RECOVER membuktikan resi |
+| CUT_CONFIRMED | Bukti cut persisten untuk run dan operation yang tepat. Tidak boleh ada panggilan baru. Periksa daftar akses terbuka |
+| IN_FLIGHT | Panggilan terdahulu mungkin masih berjalan atau mencapai penyedia. Pertahankan X/E, jangan mengulang |
+| DRAINED | Perlu bukti lengkap kelanjutan dan jaringan selesai pada epoch cut. Jangan simpulkan dari umur lease atau Cron kosong |
+| REVOKED_PROVIDER | Hanya konfirmasi resmi pencabutan akses penyedia. Dapat terjadi terpisah dari cut dan drain |
+
+Proyeksi shutdown menerima fakta ternormalisasi yang telah diautentikasi. Verifikasi kanal resi, cakupan semua penulis dan bukti penyedia masih diperlukan untuk produksi. CLOSED memerlukan pula rekonsiliasi akhir dan bukti kebersihan. Jika tidak ada konfirmasi, segera gunakan kanal administratif terpisah yang sudah diuji dan diberi wewenang. Putus akses di penyedia, kunci seluruh versi kedua Worker, hentikan trigger dan periksa propagasi, penulis lain serta panggilan terdahulu. Simpan bukti setiap langkah. Jangan menunggu pergantian UTC atau hanya menghapus Cron. Tidak ada tindakan administratif nyata dalam mandat ini.
+
+### Kontinuitas
+
+Pengikat opsional ledger menyimpan niat sebelum mutasi, memeriksa revisi dan isi hasil termasuk admit, lalu menyimpan digest SHA-256 dan generasi terkonfirmasi. Ketidakcocokan, niat terbuka, kegagalan kuota, jam, D1 atau komunikasi kendali **yang teramati** memutus akses. Gunakan interrupt saat ada sinyal kehilangan kontinuitas. Tidak ada reset otomatis pada UTC, restart atau pulihnya D1. Kontrak ini memilih tetap terkunci. Pemulihan memerlukan inspeksi kedua jurnal, bukti cut, drain, semua veto, X/E, periode terpakai dan jeda maksimum sesuai prosedur restore. Jangan aktifkan kembali run yang diputus.
+
+HP diam selama pilot bukan bukti putus kanal. Gangguan yang tidak meninggalkan sinyal, kegagalan total menulis disusul hilangnya proses, dan rollback bersama tanpa saksi tidak bisa dideteksi dari keadaan lama saja. Jika model ancaman menuntut penghentian walau pesan sama sekali tidak sampai, syarat tambahan paling sederhana adalah hak berumur terbatas di penyedia yang gagal tertutup ketika tidak diperbarui. Batas tersebut hanya menjamin waktu berhenti maksimum. Untuk putus segera diperlukan kanal pencabutan independen yang dapat dijangkau dan dibuktikan. Keduanya keputusan Owner tersendiri. Tanpa kemampuan yang dipersyaratkan tetap BLOCK. Tidak ada polling HP, 196 resi eksternal atau layanan tambahan.

@@ -36,8 +36,12 @@ export function journal(sql,sync) {
       const s=JSON.parse(sql('SELECT body FROM control WHERE id=1')[0].body)
       if(!stamp(s.ledger)||!id(s.run)||!id(s.target)||!number(s.version)||!number(s.epoch)||
         !number(s.time)||!Number.isInteger(s.day)||!Array.isArray(s.messages)||
-        !s.used || typeof s.pending!=='boolean' || !(s.gap===null||id(s.gap)) ||
-        !(s.cut===null||id(s.cut?.operation)))throw Error('incomplete journal')
+        !s.messages.every(id)||new Set(s.messages).size!==s.messages.length||
+        !s.used||Array.isArray(s.used)||typeof s.used!=='object'||
+        !Object.entries(s.used).every(([k,v])=>Object.hasOwn(actions,k)&&number(v)&&v<=actions[k])||
+        typeof s.pending!=='boolean' || !(s.gap===null||id(s.gap)) ||
+        !(s.cut===null||(id(s.cut?.operation)&&s.cut.target===s.target&&s.cut.run===s.run&&
+          s.cut.epoch===s.epoch&&s.cut.version===s.version&&number(s.cut.at)&&s.cut.at<=s.time)))throw Error('incomplete journal')
       return s
     },
     write(s){

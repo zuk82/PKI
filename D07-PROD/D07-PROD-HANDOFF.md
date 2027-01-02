@@ -1,5 +1,7 @@
 # D07 · Serah terima untuk auditor dan eksekutor
 
+**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **Hanya rancangan.** D07 MODE=OFF. D06 BLOCK untuk aktivasi tambahan. C1 dan runtime NOT_VERIFIED. Jangan memakai dokumen ini sebagai persetujuan tindakan akun. Tujuan berikutnya adalah audit desain independen.
@@ -94,3 +96,7 @@ sha256sum --check --strict SHA256SUMS.txt
 ```
 
 Harus tepat sembilan entri lulus, enam Markdown dan tiga skrip offline. Jalankan juga prosedur audit di [matriks](D07-PROD-TEST-MATRIX.md). Manifest tidak mencakup dirinya sendiri dan ops. Bandingkan tree D07-PROD kandidat dengan checkpoint akhir. Selisih setelah kandidat hanya catatan ops. Untuk PKI-INFRA-001, catat SHA pemeriksaan, hasil, batas bukti, kegagalan pertama dan langkah lanjut. Tanpa dispatch Actions, run ID dan attempt tetap kosong atau tanda hubung.
+
+## D07-PROD-FIX-3A92 · Tindakan selanjutnya
+
+Mulai dari [NEXT_ACTION](../ops/NEXT_ACTION.md), [hasil](../ops/D07-PROD-FIX-003.md) dan [matriks](D07-PROD-TEST-MATRIX.md). Bekukan SHA dan bandingkan tujuh tes sumber M11 sebelum mengulang. Audit ulang FIX-01–07 dan temuan audit mandiri. Periksa khusus kegagalan persisten saat cut, jeda antarhalaman, ketidakpastian waktu, selisih 189 dan 188, penolakan di dua lapisan serta pemisahan laporan M11. Belum ada persetujuan G1/G6, deployment, aktivasi atau penggantian jalur operasi. Dev Lead dan Owner menentukan penerimaan dan mandat terpisah berikutnya.

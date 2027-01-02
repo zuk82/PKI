@@ -1,5 +1,7 @@
 # D07 · Kapasitas dan kelayakan Rp0
 
+**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **Layak untuk diuji pada Free, Rp0 produksi NOT_VERIFIED.** Kuota nominal cukup untuk model di bawah. Risiko penentu adalah CPU per pemicu, ketidakpastian pengantaran dan beban akun bersama, kelangsungan STOP, serta hak dan biaya Digital Baseline. Keputusan sekarang OFF. Tidak ada akses billing atau telemetri akun.
@@ -116,3 +118,26 @@ Tambahkan E=4 per tanggal ke M, bukan ke C dalam rumus D1. Jalur darurat hanya m
 | Stres pekan | 532 | 136.192 / 68.096 | 6.056,960 | 4.358.144 | 4.256 / 133.000 |
 
 Gunakan target CPU profil dasar untuk M dan batas stres untuk E. Untuk G6 gunakan plafon stres bagi seluruh panggilan. Dalam sensitivitas 120 detik semua RPC, 76 × 120 × 0,128 = 1.167,36 GB-s. Tabel kapasitas bersama di atas sudah memasukkan E. Cadangan Worker dan ingest lama tetap lebih besar. Batas gabungan baca memakai 86.400 + 19.456, tulis 7.200 + 9.728. Sisihkan tambahan yang sama pada masing-masing H0 dan H8 sehingga 20 permintaan admin termasuk darurat, 20 RPC, 5,120 GB-s dan 163.840 byte, di luar migrasi atau Cron tertinggal. Jika v2 atau trafik tak terduga dapat memakan ruang ini, cadangan aplikasi tidak menjamin layanan. Rp0 tetap NOT_VERIFIED.
+
+## FIX-05 dan FIX-06 · Biaya yang mencapai platform
+
+WO-PKI-D07-PROD-FIX-003. Tabel PD8 di atas tetap menjadi pembanding dengan **nol penolakan tambahan**. Untuk keputusan baru gunakan [capacity.mjs](../D07/capacity.mjs). Satu kontrol biasa ke-17 yang ditolak setelah RPC termasuk beban tambahan. Tanpa batas penolakan yang bisa dibuktikan, G6 BLOCK.
+
+A adalah jumlah tambahan yang ditolak pintu sebelum RPC. B adalah jumlah tambahan yang mencapai objek dan ditolak sebelum D1. Pintu menerima 76+A+B, objek 76+B. Angka 76 mencakup 56 kedatangan, 16 kendali biasa serta 4 darurat. Satu respons hilang setelah konsumsi tetap membebani platform. Catat percobaan RPC tanpa hasil sebagai tidak pasti, anggarkan sebagai terjadi. Jika penolakan menyentuh D1 atau transport, asumsi batal dan perlu hitung ulang sebelum START. Penolakan aplikasi tidak mengembalikan meter platform. D1 boleh tidak tersedia saat STOP.
+
+| A | B | Pintu | RPC | Baca objek | Tulis objek | CPU pintu ms | CPU objek ms | Ingest byte | Durasi seluruh RPC 120 s dalam mili-GB-s |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0 | 76 | 76 | 19456 | 9728 | 608 | 19000 | 622592 | 1167360 |
+| 1 | 0 | 77 | 76 | 19456 | 9728 | 616 | 19000 | 630784 | 1167360 |
+| 0 | 1 | 77 | 77 | 19712 | 9856 | 616 | 19250 | 630784 | 1182720 |
+| 1 | 1 | 78 | 77 | 19712 | 9856 | 624 | 19250 | 638976 | 1182720 |
+
+Jalur 77 RPC pada asumsi dua detik untuk penolakan menjadi 865,536 GB-s. Untuk gerbang gunakan skenario semua RPC 120 detik sebesar 1.182,72 GB-s. Beban lain maksimum 9.217,28 GB-s dan 79.923 RPC. Batas D1 tetap 86.400 baca dan 7.200 tulis. Bila pemisahan meter terbukti, pekerjaan lain maksimal 72.800 tulis D1. Tanpa bukti pemisahan gunakan juga 106.112 baca dan 17.056 tulis gabungan sehingga tersisa 3.893.888 baca dan 62.944 tulis untuk **seluruh** pekerjaan lain kedua layanan. Bukti tidak lengkap tetap BLOCK. Ringkasan ini mencakup A=1 dan B=1. Ganti angka menurut batas trafik yang dibuktikan.
+
+Gunakan nilai lebih besar antara 276 dan pintu+RPC untuk Worker, serta antara 766.976 dan 8.192 per pintu untuk byte ingest. Tambahkan overhead nyata yang lebih tinggi atau blokir. Pengali B berlaku juga pada ruang jurnal selama sembilan tanggal. Sisihkan sedikitnya 16 MB termasuk indeks untuk objek dan 8 MB untuk D1. Asumsi 8 KiB ringkasan per RPC harus dibuktikan. Pemeriksaan CPU per eksekusi, kueri, subrequest, basis khusus, kelas, skrip dan Cron tidak bisa diganti dengan total harian. Ukuran, query dan CPU lain yang bersaing dalam satu invokasi memakai satuan per invokasi. Batas 128 SQL logis tetap berlaku pada tick termasuk konflik dan kegagalan. Tanpa pengaman meter runtime, batas belum terbukti.
+
+Sembilan baris memakai plafon stres yang sama secara konservatif, termasuk H0/H8. Masukkan puncak v2, aplikasi lain, administrasi di luar amplop, pengulangan, migrasi, ekspor, sisa Cron dan deployment lama. Pengujian lokal memakai nilai sintetis. Pertahankan blokir jika beban baru muncul, jika pemutusan belum tuntas setelah H8 tanpa pembaruan bukti kapasitas, atau jika salah satu batas tidak dapat dipertahankan. Tidak ada reservasi fisik Cloudflare.
+
+### Pengukuran ulang lokal
+
+Jalankan node D07/measure.mjs. SQLite penjaga di Node dan D1 Miniflare pada pengukuran berpagar. Puncak SQL satu dan dua halaman masing-masing 84 dan 110. Total 1.344 dan 1.526. Tanpa pengikat jurnal 57 dan 75, total 777 dan 903. Satu baca sebelum dan sesudah admit serta baca balik tiap CAS menambah kueri. Profil berpagar dua halaman menyisakan 18 SQL logis sebelum batas. Biaya start, skema, pembacaan alat dan retry internal tidak tercakup. Jangan gunakan rumus normal PD8 sebagai pagu untuk implementasi baru. G6 memakai amplop stres terlepas dari rata-rata.
