@@ -1,6 +1,6 @@
 # D07 · Kapasitas dan kelayakan Rp0
 
-**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 

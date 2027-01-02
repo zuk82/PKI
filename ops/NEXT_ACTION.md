@@ -180,3 +180,9 @@ Berikutnya — Audit silang RA01–08, perketat penguncian dan bukti jika perlu.
 Induk 21cae6393a64fd2152dc5090a89a03c318db3a51. Tambahan RED pada RF4 untuk saldo, baca+tulis gagal lalu pulih dan restart di tengah admit. Respons identitas 401 juga lolos proyeksi. Periksa rantai B/R dan agregat, ulangi latch bila penyimpanan kembali, ikat pemilik Guardian saat await. 324/324 D07 PASS, termasuk kombinasi VOID, restart, STOP. Berkas tes RF1 identik diulang 17/17 PASS.
 
 Berikutnya — Bekukan dokumentasi, matriks, bukti dan manifest kandidat. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## RF6 · D07-FIX-004-8E42 · Kandidat akhir koreksi RA01–RA08
+
+Induk 5e9e8fac70434bbe6ff6e903e913d1307fffdd76. Kontrak waktu dan laporan, sisa risiko, matriks 52 kasus dan anggaran diselaraskan. D07 324 PASS pada RF5. S13 PARTIAL, P10 dan P13 PASS lokal. Tidak ada perubahan sumber setelah RF5.
+
+Berikutnya — Fetch RF6 dari GitHub, uji ulang dari checkout bersih termasuk loss dan pengukuran, kemudian RF7. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.

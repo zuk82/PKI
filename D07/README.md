@@ -56,3 +56,7 @@ Pada fase B dan R, periksa semua baris halaman yang diterima bersama halaman seb
 - guardian.mjs memeriksa pesan Ed25519 tanpa D1. guardian.test.mjs menguji door, jurnal, STOP, gangguan dan restart workerd DO SQLite. Parameter observer pada ledger mengaktifkan pengikatan niat dan digest dalam skenario khusus. Tidak ada jalur HTTP ke model. Kontrak beroperasi dengan satu penulis. Konflik tak terjelaskan menutup akses.
 - Gunakan verifiedPoints untuk kredit. M11_PROJECTION dapat menampilkan dua points historis untuk limited. CONTRACT melaporkan REVIEW, E tetap, nol kredit. Lihat [aturan](../D07-PROD/D07-PROD-ARCHITECTURE.md).
 - Ulangi [prosedur verifikasi](../ops/D07-PROD-FIX-003.md) di checkout bersih. Pemetaan uji per kasus ada di [matriks](../D07-PROD/D07-PROD-TEST-MATRIX.md). Semua hasil LOCAL_ONLY dan biaya nyata NOT_VERIFIED.
+
+## D07-FIX-004-8E42 · Kandidat koreksi
+
+Jalankan `node --test D07/reaudit.test.mjs` dan `node D07/measure.mjs` dari akar repositori. Alat kedua juga menjalankan Guardian DO SQLite di workerd dengan D1 lokal. [Prosedur lengkap](../ops/D07-PROD-FIX-004.md) mencakup ulang RED, kehilangan slot, anggaran dan batas bukti. Gunakan currentReport dengan port primer dan saksi untuk CONTRACT. report hanya memproyeksikan snapshot, dengan freshness NOT_VERIFIED. Lihat [kontrak](../D07-PROD/D07-PROD-ARCHITECTURE.md) dan [keselamatan](../D07-PROD/D07-PROD-SAFETY.md).

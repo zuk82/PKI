@@ -1,6 +1,6 @@
 # MUSE D07 · Rancangan integrasi operasional
 
-**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
@@ -92,3 +92,19 @@ Jalankan ideal, lalu batas Worker + transit + galat. Jika oneLoss diwajibkan, se
 **Umur identitas.** Sampel dimulai sebelum GET identitas. Pada segel ACK dan sebelum setiap debit R langsung, sisa 90.000 ms harus mencakup 10.000 ms per GET yang masih mungkin, termasuk saldo dan galat yang berlaku. Batas identitas inklusif. Batas lease, izin dan siklus tetap ketat. Contoh dua halaman pada 67 detik menyisakan 23 detik untuk kebutuhan 30 detik. Bila tidak cukup, lepaskan owner dalam mutasi aman tanpa menghapus E, attempt, ready atau debit. Jika sudah ada halaman R, pertahankan biaya dan nomor putaran serta buang hasil parsial. Bukti respons yang telah diterima dalam masa sah boleh disegel kemudian hanya jika seluruh pagar lain masih sah. Tidak ada pengiriman dari identitas lama yang kedaluwarsa. Slot R baru memakai identitas baru dan p+2 GET dari cadangan asal. Kuota hari berganti mengikuti UTC aktual. Bila bukti, waktu atau sisa cadangan tidak memungkinkan, tahan atau REVIEW. Kegagalan GET ambigu mengikuti aturan X dan tidak pernah mengizinkan POST pengganti.
 
 **Proyeksi.** CONTRACT melaporkan saldo teramati, delta, verifiedPoints dan pemisahan poin menurut atribusi. MATCH dan RECOVERED diperiksa ulang terhadap fakta final yang disimpan serta akses terkait. Limited selalu REVIEW dengan nol poin terverifikasi, saldo acuan tidak maju dan E bertahan. Dua tes warisan DL-05 membaca points historis M11_PROJECTION. Jangan gunakan bidang itu untuk menilai operasi. Gunakan verifiedPoints dan PCB09 dengan bukti bantuan lengkap. assisted menghitung baris bertanda bantuan, assistedSuccess hanya keberhasilan berbantuan. Penyebut tetap tujuh.
+
+## FIX-004 · Waktu, bukti dan laporan
+
+[Mesin](../D07/pilot.mjs) mencatat debitAt, exposed, authorized, sent dan at untuk akses yang disegel. at diambil saat transport sintetis mengembalikan respons, sebelum hook RESPONSE dan penyimpanan. Riwayat membawa nomor halaman, finalitas, more dan kepala halaman tervalidasi. Tugas menyimpan kunci saldo B, POST, halaman R dan saldo R. Seluruh awalan riwayat tetap diperiksa sebelum menemukan delta. Satu-satunya perubahan yang dapat dikreditkan harus berada di awal halaman pertama yang berisi baris. Halaman kosong tidak menggeser waktu penerimaan transaksi. ObservedAt merujuk at halaman sumber. Waktu segel boleh menunda R, tidak boleh memperlebar jendela bukti.
+
+[Adaptor](../D07/baseline.mjs) mewajibkan waktu transaksi dalam periode, sejak sent sampai penerimaan halaman. Tanpa sent, hanya tautan langsung dengan batas authorized. Tanpa tautan, kedua sisi interval harus tetap aman setelah galat jam. MATCH memerlukan ACK positif. RECOVERED memerlukan POST tidak pasti, bukti final dan tautan langsung. Penyangkalan, limited atau pertentangan menahan pengakuan. Limited tetap REVIEW dan efek tertahan. Keberhasilan berbantuan dicatat terpisah.
+
+### Identitas sesudah debit GET
+
+Bila GET R masih DEBIT milik invokasi aktif, tanpa bukti paparan, nonce, otorisasi, pengiriman atau respons, dan sisa waktu identitas kurang dari anggaran akses, periksa kembali semua veto lain. Hanya setelah POST ACK bersegel dengan efek yang masih sah, catat VOID, habiskan debit, lepaskan pemilik dan tunda R. Saat slot berikut memenuhi syarat, ambil identitas baru dan baca ulang seluruh awalan. Batas 90 detik, GET per hari dan pilot, reserve, putaran, akhir H7 dan batas H8 tetap berlaku. Jika tidak cukup ruang untuk pemulihan, REVIEW. EXPOSED, hasil POST ambigu, hilangnya kepemilikan atau veto tidak mendapat jalur pintas ini.
+
+### Pembaca laporan
+
+[report](../D07/evidence.mjs) adalah proyeksi lokal, freshness NOT_VERIFIED. verifiedPoints di sini menghitung dukungan internal snapshot saja. Proyeksi memeriksa identitas, urutan dan waktu akses B/R, POST, kunci, kuota, saldo, transaksi, anchor serta efek. Bukti bertentangan tidak memberikan poin. Riwayat M11 dapat menampilkan points observasional terpisah. Snapshot lama tanpa bukti baru tidak otomatis ditingkatkan.
+
+Untuk CONTRACT, host tepercaya memanggil currentReport dengan port ledger terikat, jam tepercaya dan fakta bantuan yang telah diautentikasi. Baca first-primary, hitung digest isi dan cocokkan generation serta revision ke jurnal pada giliran yang sama. Hanya hasil GUARDED_PRIMARY dengan freshness AT_READ membuktikan keadaan saat pembacaan itu. Tidak berlaku sebagai otorisasi I/O berikutnya. Tanpa saksi, saat ada gap, pending, cut, selisih jurnal, kegagalan baca atau bukti positif yang tidak dapat divalidasi, hasil NOT_VERIFIED dan nol poin terverifikasi. Tidak ada klaim kesegaran produksi atau pembuktian arsip sesudah STOP.

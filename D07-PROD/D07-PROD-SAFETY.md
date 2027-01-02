@@ -1,6 +1,6 @@
 # D07 · Kendali, STOP dan pemulihan
 
-**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
@@ -132,3 +132,11 @@ Proyeksi shutdown menerima fakta ternormalisasi yang telah diautentikasi. Verifi
 Pengikat opsional ledger menyimpan niat sebelum mutasi, memeriksa revisi dan isi hasil termasuk admit, lalu menyimpan digest SHA-256 dan generasi terkonfirmasi. Ketidakcocokan, niat terbuka, kegagalan kuota, jam, D1 atau komunikasi kendali **yang teramati** memutus akses. Gunakan interrupt saat ada sinyal kehilangan kontinuitas. Tidak ada reset otomatis pada UTC, restart atau pulihnya D1. Kontrak ini memilih tetap terkunci. Pemulihan memerlukan inspeksi kedua jurnal, bukti cut, drain, semua veto, X/E, periode terpakai dan jeda maksimum sesuai prosedur restore. Jangan aktifkan kembali run yang diputus.
 
 HP diam selama pilot bukan bukti putus kanal. Gangguan yang tidak meninggalkan sinyal, kegagalan total menulis disusul hilangnya proses, dan rollback bersama tanpa saksi tidak bisa dideteksi dari keadaan lama saja. Jika model ancaman menuntut penghentian walau pesan sama sekali tidak sampai, syarat tambahan paling sederhana adalah hak berumur terbatas di penyedia yang gagal tertutup ketika tidak diperbarui. Batas tersebut hanya menjamin waktu berhenti maksimum. Untuk putus segera diperlukan kanal pencabutan independen yang dapat dijangkau dan dibuktikan. Keduanya keputusan Owner tersendiri. Tanpa kemampuan yang dipersyaratkan tetap BLOCK. Tidak ada polling HP, 196 resi eksternal atau layanan tambahan.
+
+## FIX-004 · Kontinuitas dan persaingan
+
+[Guardian](../D07/guardian.mjs) memelihara batas waktu tertinggi yang sudah diamati pada kontrol yang diterima, status bisnis, pencocokan primer, niat dan konfirmasi. Pembacaan ulang setelah sync juga memeriksa jam. Sampel mundur menutup akses sebelum pengiriman. Jurnal menyimpan gap satu arah dengan UPDATE atomik walau jalur baca gagal. Jangan membangun kembali jurnal dari cache. Sesudah gangguan baca sekaligus tulis, status tertutup tetap di memori dan upaya menulis gap dilanjutkan saat penyimpanan kembali. Bila proses hilang sebelum satu pun penulisan berhasil atau kedua penyimpan dipulihkan bersamaan ke masa lalu, tidak ada bukti lokal yang cukup. Pertahankan UNKNOWN dari sisi Owner. Pakai kendali administratif independen dan pencabutan penyedia sesuai prosedur sebelumnya.
+
+Tidak ada pembukaan otomatis sesudah jam membaik, hari baru, restart atau D1 pulih. Penghapusan larangan mensyaratkan rekonsiliasi terpisah atas riwayat, versi, jam, penulis yang sudah berhenti dan semua veto. Tidak ada API penghapus gap. STOP yang sah tetap dapat diproses ketika gap ada selama jam dan penyimpanan dapat memvalidasi pesan. Pesan kedaluwarsa atau waktu tidak tepercaya tidak menghasilkan resi baru.
+
+[Ledger](../D07/core.mjs) memakai satu antrean per instans Guardian bersama, meliputi satu operasi primer sampai pembuktian niat, CAS dan konfirmasi. admit ikut antrean dan tetap menghitung setiap kedatangan. Pemilik aktif dipilih pada state terbaru. Pemanggil lain dapat keluar IDLE. Transport, verifikasi pesan dan STOP tidak memegang antrean. Ganti instans saat ada transisi tertunda, konfirmasi tidak cocok, pembacaan gagal atau pending tak selesai berarti tahan. Pemanggil lama tidak boleh melanjutkan hak kirim melalui instans baru. Jaminan model memerlukan semua port memakai satu penjaga dan satu penulis. Dua instans independen memerlukan bukti isolasi platform sebelum aktivasi.

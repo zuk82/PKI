@@ -1,6 +1,6 @@
 # D07 · Kesiapan dari simulasi ke operasi
 
-**Pembaruan D07-PROD-FIX-3A92.** Bagian korektif di akhir dan [laporan](../ops/D07-PROD-FIX-003.md) berlaku untuk kandidat ini. Teks PD8 berikut dipertahankan sebagai acuan historis. D07 MODE=OFF, D06 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
@@ -66,3 +66,7 @@ Perubahan terbatas pada desain dan simulasi. Tidak mengubah Core M11, DL-01–06
 [Kontrak offline](../D07/README.md) mencakup gerbang kalender, kapasitas, STOP Ed25519, pengikat jurnal dan logika reward. Uji kelas DO SQLite di workerd memakai kunci sintetis, waktu uji, restart runtime dan penyimpanan lokal. Uji lain memakai SQLite Node sebagai penjaga dan binding D1 Miniflare sebagai ledger. Komposisi ini belum membuktikan rilis dua Worker, urutan antar-RPC saat cold start, anggaran CPU atau keutuhan di cloud.
 
 Belum ada kontrol Termux, verifikasi resi dari kanal nyata, pemantauan gap platform, penegakan batas trafik dan kueri setiap invokasi di cloud, kepastian kuota, penyegelan arsip independen, pengukuran jam, pengendalian timeout stream, bukti migrasi atau bukti P1–P8 yang memadai. Sumber input kapasitas dan izin di fixture bersifat sintetis. Benarkan pemetaan bukti sebelum memakai hasil gerbang. Jalur pemulihan sengaja tidak membuka kembali gap jurnal. Lihat [matriks](D07-PROD-TEST-MATRIX.md) untuk variasi yang tersisa.
+
+## FIX-004 · Hasil rekonsiliasi
+
+RA01–08 memiliki reproduksi dan koreksi lokal. [Matriks](D07-PROD-TEST-MATRIX.md) memisahkan hasil tiap kasus dari kebutuhan integrasi. Model jam sintetis belum membuktikan batas waktu CPU, latensi penerimaan stream atau kesegaran jam penyedia. Pengikatan digest mengasumsikan host tepercaya, penulis tunggal dan penyimpanan yang tidak mundur bersama. G1 dan G6 tetap BLOCK. Sebelum keputusan operasional perlu bukti izin, identitas, periode, finalitas, pencabutan, kontinuitas, kapasitas akun termasuk v2, kuota dan biaya riil. Worker tetap OFF. Tidak ada layanan atau pengawasan harian baru.

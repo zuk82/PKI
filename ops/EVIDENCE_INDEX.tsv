@@ -37,3 +37,4 @@ RF2	0ed2998b97da2493ba5c00bc1175e4f80912df28	LOCAL_ONLY	RA01–05 koreksi P0 dan
 RF3	3421484e048b76bb031b71419e8cb5ab116d51ec	LOCAL_ONLY	RA06–08 konkurensi, kapasitas dan jejak	-	-	D07/reaudit.test.mjs
 RF4	289b974e66f5962c5fec14c991838dcd82b97cb1	LOCAL_ONLY	Regresi dan metering Guardian lokal	-	-	D07/measure.mjs
 RF5	21cae6393a64fd2152dc5090a89a03c318db3a51	LOCAL_ONLY	Audit mandiri, penguncian dan konsistensi bukti	-	-	D07/reaudit.test.mjs
+RF6	5e9e8fac70434bbe6ff6e903e913d1307fffdd76	LOCAL_ONLY	Kandidat akhir koreksi RA01–RA08	-	-	ops/D07-PROD-FIX-004.md
