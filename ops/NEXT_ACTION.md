@@ -62,3 +62,9 @@ Berikutnya — tetapkan arsitektur dan kendali. D07 OFF, D06 BLOCK. CI NOT_EXECU
 PD1 remote 1876b32dc4b73bf69cdf75202d3de9b8015ea827. [Arsitektur](../D07-PROD/D07-PROD-ARCHITECTURE.md) dan [kendali](../D07-PROD/D07-PROD-SAFETY.md). Pemeriksaan dokumen LOCAL_ONLY, P1–P8 memerlukan bukti. Penjaga terpisah dari D1 tetap berbagi platform. Tautan ke dokumen lanjutan akan lengkap pada kandidat.
 
 Berikutnya — hitung anggaran dan susun uji. D07 OFF, D06 BLOCK. CI NOT_EXECUTED, tanpa run/attempt.
+
+## PD3 · D07-PROD-DESIGN-9A41 · Kapasitas dan matriks penerimaan
+
+PD2 remote 3bc713f886aebc9d919390a722c7e910752e49c7. [Anggaran](../D07-PROD/D07-PROD-BUDGET.md) dan [matriks](../D07-PROD/D07-PROD-TEST-MATRIX.md). Hitung ulang lokal dari N, C, J, GET sesuai dengan dua tabel pada tiga profil. 42 ID unik, belum dieksekusi. CPU, kapasitas bersama dan Rp0 aktual NOT_VERIFIED.
+
+Berikutnya — lengkapi migrasi, kendali Owner dan manifest. D07 OFF, D06 BLOCK. CI NOT_EXECUTED, tanpa run/attempt.

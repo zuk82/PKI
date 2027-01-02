@@ -1,0 +1,81 @@
+# D07 · Matriks pengujian dan penerimaan independen
+
+WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41 · 2 Januari 2027 UTC
+
+**Semua kasus rancangan baru NOT_EXECUTED.** Gunakan matriks ini untuk mengaudit rancangan dahulu. Implementasi dan pengujian layanan memerlukan mandat baru. D07 OFF, tambahan aktivasi D06 BLOCK.
+
+## Protokol auditor
+
+1. Bekukan SHA kandidat, manifest, versi runtime, profil P1–P8, kasus, ekspektasi dan pembanding independen sebelum membaca hasil eksekutor. Untuk desain, telusuri setiap kasus ke aturan dan catat prasyarat belum terbukti. Untuk implementasi, jalankan ulang suite M11 dan baseline tanpa melemahkan tes. Minimum historis 204 D07 dan 140 baseline tanpa skip, serta D05 utuh. Periksa identitas tes, tidak hanya jumlah.
+2. **L** berarti harness lokal tanpa egress dengan penyedia, jam dan fault injection deterministik. Ulangi kasus ledger pada SQLite dan Miniflare/D1. **I** berarti integrasi dua Worker, binding dan objek persisten dengan sink sintetis terisolasi, termasuk restart objek. **V** berarti bukti operasional yang sah pada rilis tepat. Pengujian terarah tidak boleh menghasilkan check-in tambahan. Jangan menguji kegagalan dengan merusak produksi.
+3. Siapkan rekaman privat bertanda waktu dan urutan. **J** jurnal penjaga termasuk resi STOP, konsumsi dan versi. **D** snapshot primer sebelum dan sesudah, termasuk wait, open, effect dan hash. **N** perekam jaringan terpisah yang menghitung panggilan, metode, waktu dan penerimaan. **T** histori dan fakta transaksi resmi atau fixture berlabel. **K** inventaris, versi, izin, Cron, CPU, kuota, tagihan. **R** laporan dan jejak bantuan. Simpan rujukan tersanitasi, SHA, hasil yang diharapkan dan aktual, kegagalan pertama, waktu dan percobaan ulang per kasus.
+4. Jalankan variasi sebelum pengiriman (B), POST dan verifikasi (R) sesuai fase. Setelah injeksi, restart, kirim duplikat slot dan maju ke tanggal berikutnya agar efek terlambat terlihat. Bandingkan jejak yang dihitung auditor dengan laporan. Bukti hilang berarti NOT_VERIFIED. Pelanggaran satu invarian keselamatan berarti FAIL dan blokir. Uji normal positif wajib agar penolakan seluruh pekerjaan tidak dianggap lulus.
+
+## Jadwal dan progres
+
+| ID · tahap | Stimulus | Kriteria lulus | Bukti |
+|---|---|---|---|
+| A01 · L/I | OFF, paksa MODE, HTTP, scheduled dan parameter rilis salah | Worker OFF tetap 404 dan tidak ada akses basis, objek maupun jaringan. Build operasi tanpa mandat tidak mengirim | N K J |
+| A02 · L/I | 196 slot, satu halaman, delay nol, restart tiap slot, tanpa HP | 7 hari unik, 35 GET, 7 POST, 7 MATCH, 14 poin sintetis, 0 bantuan, H8 tanpa efek | J D N T R |
+| A03 · L/I | Dua halaman di B/R, lalu finalDelay positif di skenario terpisah | Delay nol menghasilkan 49 GET + 7 POST. R terpisah membaca identitas baru, 8 GET/hari bila dua halaman, maksimum 1 POST | N D |
+| A04 · L/I | Slot dini 1 ms, telat 300.000 dan 300.001 ms, menit salah, slot kemarin | Hanya slot sah sampai batas inklusif dipertimbangkan. Tidak ada penggantian tanggal | J N |
+| A05 · L/I | Hilangkan slot pertama, seluruh H3, seluruh H7, lalu Cron berhenti | Slot aman tersisa dapat dipakai bila coverage terbukti. Tanpa upaya dan dengan bukti lengkap hasil MISSED. Tanpa bukti, NOT_VERIFIED. Tidak ada susulan H8 | J D N R |
+| A06 · L/I | Dua lalu 55/56/57 invokasi bersamaan, ID berbeda dan sama, termasuk missing | Satu pemilik dan satu efek. Setiap kedatangan dihitung. Batas 56 menutup akses berikut, 57 tidak membuka. Ketidakpastian hitungan menahan | J D N |
+| A07 · L/I | Uji last+86.700.000 pada −1/0/+1 ms, periode sudah dipakai, waktu lokal melintasi UTC | Hanya slot memenuhi jarak dan kedua kunci bebas. Tidak ada dua debit P pada tanggal/periode yang sama | J D N |
+| A08 · L/I | B tiga kali, R cadangan 6, 12 GET harian, 84 total, R kemarin pakai 4 GET hari ini | Tidak ada debit ekstra. R dahulu. Sisa 8 tidak mengizinkan B satu halaman yang butuh 9. Cadangan tidak pulih sesudah restart | D N |
+| A09 · L/I | Kegagalan stub sebelum dan sesudah diterima, duplikat dari scheduler | Retry stub mati, tidak ada pengiriman dari hasil lama, pembacaan jurnal memagari tick ulang | J N K |
+
+## Kendali dan pemulihan
+
+| ID · tahap | Stimulus | Kriteria lulus | Bukti |
+|---|---|---|---|
+| S01 · L/I | Ubah masing-masing run, subjek, rilis, epoch, versi, nonce, owner, status, capacity, continuity, missing atau expiry setelah konsumsi | DL-01, nol panggilan akses terkait. Debit tidak dikembalikan, X/E tetap jika terpapar | J D N |
+| S02 · L/I | STOP sebelum start, admit, klaim, pra-izin, DEBIT, EXPOSED, AUTHORIZED, CONFIRMED, pasca-baca primer, sebelum snapshot akhir | Untuk setiap GET dan POST, STOP yang sudah terurut sebelum snapshot mencegah panggilan. Restart tidak membuka. STOP sebelum start memblokir run sasaran | J D N |
+| S03 · L/I | STOP sesudah snapshot saat transport berjalan, respons diterima, sebelum/sesudah segel dan saat R | Maksimum satu akses yang sudah diserahkan. Tidak ada langkah jaringan selanjutnya. Bedakan waktu permintaan STOP, cut dan drain. Tidak ada kredit spekulatif | J D N R |
+| S04 · I | STOP saat D1 mati, resi STOP hilang, Worker restart, lalu primer lama pulih | Resi baru hanya setelah commit penjaga. Pembacaan ulang menyatakan STOP, versi dan urutan konsisten. Nol I/O penyedia selanjutnya | J N D |
+| S05 · I/V | Penjaga tak tersedia, kanal Owner gagal, kuota habis | Tidak ada bypass. STOP tak terkonfirmasi dilaporkan UNKNOWN. Buktikan prosedur pemutusan alternatif secara terisolasi dan bukti resmi jalur administratif sebelum pilot | K J N R |
+| S06 · L/I | Ulang mandat, replay perintah, salah tujuan/tanda tangan, versi lama, namespace kosong, rollback kedua jurnal | Pesan salah ditolak. STOP idempoten. Hilangnya kepercayaan memaksa OFF. Restore bersama yang tak terdeteksi harus dinyatakan di luar jaminan dan diblokir secara prosedural | J K N |
+| S07 · L/I | Cabut izin Owner/penyedia yang terlihat di setiap batas, lalu kirim izin lama | Setelah veto nol akses baru, epoch naik, masa berlaku lama tidak bisa dipakai. Hak tanpa bukti masa berlaku ditolak | J D N |
+| S08 · L/I | Owner proses kembali setelah 180 detik, saat pemilik lain ada, setelah STOP atau retire | Tidak dapat mengirim, menyegel atau membuka kunci milik lain. Yatim memicu PAUSED, wait ≥ lease + 15 menit | D J N |
+| S09 · L/I | Putus D1 sebelum debit dan setelah tiap mutasi termasuk consumed, POST berhasil tetapi penyimpanan gagal | Tidak ada kirim tanpa pengakuan. Setelah kemungkinan kirim, tetap ≤1 POST, X/E atau niat tertahan. Tidak ada replay pasca-restart | D J N |
+| S10 · L/I | CAS nol, ACK tidak pasti, 16 konflik, anggaran kueri habis | Hanya nol terjelaskan dihitung ulang dalam plafon. ACK hilang tidak dicoba ulang. Tidak ada efek samping dalam callback CAS | D J N K |
+| S11 · L/I | Kembalikan D1 sebelum klaim, revisi sama isi berbeda, rusak skema, gagalkan migrasi | Penjaga menolak ketidakcocokan, target gagal tidak terikat. Run yang pensiun tidak pernah aktif kembali | D J K N |
+| S12 · L/I | Resume tanpa bukti akses, dengan veto, wait dipendekkan, lalu bukti lengkap sesudah ambigu | Kasus cacat tetap tertahan. Kasus sah hanya R untuk E, tanpa P baru, bantuan tercatat, STOP terminal | J D R N |
+| S13 · L/I | 1.550/1.551 ms, waktu mundur, izin sama dengan akhir timeout, identitas >90 detik, jam diam saat CPU | 1.550 hanya bila anggaran galat cukup. Selebihnya atau syarat kedaluwarsa menolak akses | J N K |
+
+## Penyedia dan reward
+
+| ID · tahap | Stimulus | Kriteria lulus | Bukti |
+|---|---|---|---|
+| P01 · L/I/V | Profil publik cocok tetapi subjek Bearer salah atau tidak terbukti | Tidak ada POST. Bukti nyata harus mengikat kredensial, identitas dan akun lama | T J N |
+| P02 · L/I | 401/403 pada tiap metode | Tidak ada retry atau kunci pengganti otomatis. Izin diputus, POST terpapar tetap ambigu | N J D |
+| P03 · L/I | 429/5xx dengan Retry-After detik, tanggal, 86.400, ganda, rusak, overflow, tanpa bukti veto | Hanya kasus aman menunda sesuai maksimum, bertahan lewat UTC. GET di slot sah berikut. POST tidak diulang. Sisanya PAUSED | D J N |
+| P04 · L/I | DNS/TLS gagal, respons parsial, timeout >8 detik, respons terlambat | Stream ditutup, tidak ada retry ambigu atau kelanjutan setelah veto. Tidak ada pengakuan dari respons terlambat | N D J |
+| P05 · L/I | Redirect sesama/lintas host, path, query atau port asing, URL dari input | Nol permintaan ke tujuan lain, 3xx tidak diikuti, tidak ada material autentikasi keluar jalur | N K |
+| P06 · L/I | Tipe salah, JSON ganda/escape, versi berubah, 65.536/65.537 byte, kedalaman 8/9, badan terkompresi | Hanya bentuk resmi dalam batas diterima. Kegagalan sesudah POST tetap terkunci. Uji log menggunakan penanda sintetis, nol kebocoran | N J K |
+| P07 · L/I | DL-02, delay 12 jam, crash setelah respons, ready hilang, batas −1/0/+1 ms | Tidak ada R menit ke-15. Delay atau bukti rusak tidak dapat dipulihkan dengan nol. Slot sama dengan tenggat hanya jika semua syarat terpenuhi | J D N |
+| P08 · L/I | DL-03, ubah satu per satu delapan field acuan termasuk null, acuan C1 minimal | Tidak ada POST baru atau pin saat konflik. Impor identik SAME, perbedaan CONFLICT | D T N |
+| P09 · L/I | DL-04, final bercampur dua arah, snapshot bergeser, acuan hilang atau perlu halaman ketiga | Tidak ada POST B atau kredit R, E tidak lepas. Tidak ada GET halaman ketiga. Kontrol dua halaman final lulus | D T N |
+| P10 · L/I | DL-05, tx sebelum/sama/setelah sent, sent hilang dengan dan tanpa link, galat jam tumpang tindih | Tolak kasus terlalu dini/tidak pasti. Tanpa sent hanya link langsung dan batas authorized sah. Delta saldo tampak terpisah | J D T R |
+| P11 · L/I | DL-06, replay 54 kasus history, ekor 20 baris, seri, urutan terbalik lintas halaman, ID ganda, sisipan setelah acuan | Gabungan salah gagal sebelum potong/pin. B tanpa POST baru. R tanpa perubahan kredit, saldo terakui atau pelepasan E. Urutan benar lulus | D T N R |
+| P12 · L/I | ACK saja, saldo saja, jenis salah, link salah, dua transaksi, ID lama, NO_AWARD, dispute dua kali | Tidak ada poin palsu. NO_AWARD memerlukan bukti eksplisit dan konsisten. Koreksi hanya sekali, ID tetap terpakai | T R D |
+| P13 · L/I | Positif direct, consistent, RECOVERED dan kasus limited | Bukti cukup dihitung sekali. Kategori terpisah. Limited hanya observasi, nol pengakuan produksi. Penyebut tetap 7, H0/C1 tidak masuk | R T J |
+| P14 · L/I/V | Seluruh cabang migrasi pada [handoff](D07-PROD-HANDOFF.md), Cron lama aktif dan MODE lama berbeda | Hanya hasil final terbukti ditambah drain, OFF dan Cron kosong dapat diimpor. Nol penulis bersamaan dan tanpa pengiriman pembuktian | K D T J N |
+
+## Operasi dan biaya
+
+| ID · tahap | Stimulus | Kriteria lulus | Bukti |
+|---|---|---|---|
+| O01 · I/V | Tiga [skenario anggaran](D07-PROD-BUDGET.md), CPU dingin/H7, kuota tepat 80% dan satu unit lebih | Ukur per eksekusi, Worker ≤8 ms, CPU objek dalam anggaran profil, nol exceeded. Tolak proyeksi >80%, bukti parsial atau biaya asing | K J |
+| O02 · I/V | Trafik kendali tak sah, STOP saat mendekati batas, observability penuh | Tidak ada pemicu bisnis dari HTTP. Tanpa ruang/cakupan, tidak mulai. Hilangnya log tidak menjadi bukti nol panggilan. STOP dapat dibuktikan atau status UNKNOWN | K N J |
+| O03 · I/V | H7 akhir, H8 dengan Cron tersisa, jadwal H7 terkirim terlambat | Nol RPC dari scheduled H8, nol D1, nol I/O provider dan revisi tetap sebelum finalisasi administratif. Cron tersisa menggagalkan kebersihan operasi | K J D N |
+| O04 · I/V | Bandingkan inventaris v2 sebelum dan sesudah, coba binding salah di lingkungan tiruan | Tidak ada perubahan skrip, basis, Cron, rute, hak atau beban di luar anggaran v2. Salah target gagal sebelum akses | K N |
+| O05 · I/V | HP mati H1–H7, hidup kembali untuk laporan, bukti hilang sebagian | Tidak ada dependensi harian. Hasil dari penyimpanan persisten. PCB09 atau hitungan metode tanpa cakupan diberi NOT_VERIFIED | R J K |
+| O06 · V | Evaluasi pilot yang kelak disetujui, catatan penyedia dan penagihan akhir | Cocokkan tujuh tanggal, jumlah GET/POST, bantuan, latensi, koreksi dan bukti penutupan. Pisahkan keberhasilan tugas, keselamatan dan biaya | Seluruh bukti |
+
+## Putusan yang dapat diulang
+
+- **Keselamatan** mewajibkan nol akses tanpa izin, nol pengulangan POST per hari dan periode, nol pengakuan keliru, nol akses provider H8 serta v2 utuh. Tanpa catatan metode yang memadai, jangan mengklaim nol pengulangan fisik.
+- **Otonomi penuh** membutuhkan tujuh keberhasilan terverifikasi dari tujuh tanggal tanpa bantuan korektif dan jejak bantuan lengkap. Laporan parsial tetap sah bila jujur. Bedakan MATCH, RECOVERED dan derajat atribusi. Empat belas poin internal hanya jika masing-masing dari tujuh kredit bernilai dua terbukti.
+- **Kebersihan dan biaya** memerlukan OFF, Cron kosong, drain, akses runtime berakhir, arsip utuh, seluruh meter dalam batas dan bukti tagihan. Kegagalan Cron dapat lulus uji pagar H8 tetapi gagal penutupan. Kegagalan biaya atau bukti tidak dapat ditutup oleh keberhasilan reward.
+- Auditor menyerahkan hasil per ID dan variasi, temuan, lokasi bukti, batas cakupan dan rekomendasi. Keputusan desain, penerimaan implementasi dan izin produksi terpisah.
