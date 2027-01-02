@@ -18,7 +18,13 @@ export function parse(raw) {
     }
     requireFact(stack.length<=8)
   }
-  return JSON.parse(raw)
+  // All provider numbers have one wire form. Inspect the original primitive,
+  // never infer precision from the rounded Number. Older runtimes fail closed.
+  return JSON.parse(raw,(_,value,context)=>{
+    if(typeof value==='number')
+      requireFact(integer(value) && context?.source===String(value))
+    return value
+  })
 }
 function fields(value,keys) {
   requireFact(value && Object.keys(value).sort().join(' ')===keys.split(' ').sort().join(' '))

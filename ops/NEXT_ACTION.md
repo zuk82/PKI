@@ -198,3 +198,9 @@ Berikutnya — Auditor independen membekukan RF6 dari induk checkpoint ini, meng
 Induk 10c790918bb3cf79d74bbc165950564b51adfb98. RF7 head acuan berinduk langsung RF6 0226d1d35d3f0b7153742ac6bd4714285561f516, beda hanya ops. Tree D07 dan D07-PROD serta SHA-256 sesuai laporan RF7, 26/26 dan 10/10. node --test D07/integrity.test.mjs pada kode RF6 menghasilkan 8 FAIL mencakup enam temuan, 3 kontrol PASS. Pertama RF-A01, amount pecahan dibulatkan menjadi 2.
 
 Berikutnya — Perbaiki bentuk numerik, kalender dan waktu terminal. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## FI2 · D07-FIX-005-4C91 · Intégritas numerik dan batas waktu
+
+Induk 26eb101812228de9fb42ef4419761f78a07234fc. RF-A01–03 PASS 12/12, termasuk Miniflare/D1 dengan Guardian, profil satu dan dua halaman, 33 menit ±1 ms pada kondisi uji, Infinity dan STOP. Parser memakai token sumber JSON. START CONTRACT memerlukan batas pencatatan eksplisit. RF-B masih RED.
+
+Berikutnya — Pisahkan bukti historis, pembacaan sesudah STOP, angka tidak diketahui dan proyeksi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.

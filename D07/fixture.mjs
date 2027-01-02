@@ -67,7 +67,7 @@ export function contractFixture(store,guardian) {
   const row=()=>({guaranteed:true,arrivals:56,tail:1,other:[79000,3800000,50000,390000000],
     rpc:100,duration:1000,reads:100,writes:100})
   Object.assign(x.plan,{profile:'CONTRACT',capacity:Array.from({length:7},row),
-    calendar:{worker:250000,transit:50000,error:0,interval:86700000,wait:0,oneLoss:false,
+    calendar:{recordingLag:0,worker:250000,transit:50000,error:0,interval:86700000,wait:0,oneLoss:false,
       bounded:true,finalFirst:true,burst:true,until:first+7*DAY},
     envelope:{free:true,sharedBound:true,trafficBound:true,cpuMeasured:true,emergency:true,
       storageBound:true,weekMeasured:true,adminIncluded:true,isolated:true,

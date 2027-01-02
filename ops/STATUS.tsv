@@ -36,3 +36,4 @@ D07	OFF	RF5 Audit mandiri, penguncian dan konsistensi bukti	Bekukan dokumentasi,
 D07	OFF	RF6 Kandidat akhir koreksi RA01–RA08	Fetch RF6 dari GitHub, uji ulang dari checkout bersih termasuk loss dan pengukuran, kemudian RF7
 D07	OFF	RF7 READY FOR INDEPENDENT RE-AUDIT	Auditor independen membekukan RF6 dari induk checkpoint ini, mengulangi RF1 RED dan RF6 GREEN, menilai S13, P10, P13 dan risiko tersisa. Dev Lead dan Owner memutuskan penerimaan. Tanpa izin aktivasi
 D07	OFF	FI1 Baseline RF7 dan reproduksi RED	Perbaiki bentuk numerik, kalender dan waktu terminal
+D07	OFF	FI2 Intégritas numerik dan batas waktu	Pisahkan bukti historis, pembacaan sesudah STOP, angka tidak diketahui dan proyeksi

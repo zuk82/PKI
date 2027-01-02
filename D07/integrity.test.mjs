@@ -114,3 +114,108 @@ test('RF-B03 limited projection never enters points',async()=>{
   const r=report(await x.read(),x.now)
   assert.deepEqual([r.points,r.verifiedPoints,r.projectedPoints,r.rows[0].result],[0,0,2,'REVIEW'])
 })
+
+import {parse,validate} from './baseline.mjs'
+import {ledger} from './core.mjs'
+import {schema} from './fixture.mjs'
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
+
+test('RF-A01 canonical integers across provider schemas and escaped strings',()=>{
+  const row={id:'tx',subject:'s',period:first,kind:'daily_login',amount:2,balance_after:2,time:slot,link:null}
+  for(const [op,data,fields] of [
+    ['history',{rows:[row],more:false,final:true},['version','time','period','amount','balance_after']],
+    ['balance',{balance:2},['balance']],['checkin',{ok:true,awarded:true,credits:2},['credits']]
+  ]){
+    const raw=JSON.stringify({subject:'s',version:1,...data})
+    validate(op,raw,'s')
+    for(const k of fields){
+      const n=k==='version'?1:row[k]??2
+      for(const lit of [n+'.0000000000000001',n+'.0',n+'e0',n+'0e-1','1e-999','-0','-1','9007199254740993','1e999']){
+        const changed=raw.replace('"'+k+'":'+n,'"'+k+'":'+lit)
+        assert.notEqual(changed,raw)
+        assert.throws(()=>validate(op,changed,'s'),k+' '+lit)
+      }
+    }
+  }
+  const strings=['2.0000000000000001','"amount":2e-100','-0','\\','2e20']
+  assert.deepEqual(parse(JSON.stringify(strings)),strings)
+  assert.equal(parse('9007199254740991'),Number.MAX_SAFE_INTEGER)
+  assert.throws(()=>parse('{"n":1,"\\u006e":2}'))
+  assert.equal(parse(' '.repeat(65535)+'0'),0)
+  assert.throws(()=>parse(' '.repeat(65536)+'0'))
+})
+test('RF-A01 Miniflare D1 with Guardian retains effect on rounded row',async()=>{
+  const mf=new Miniflare(convertV4MiniflareOptions({
+    compatibilityDate:'2026-10-01',d1Databases:['Test'],
+    modules:[{type:'ESModule',path:'D07/worker.mjs',contents:'export default {}'}],
+    outboundService(){throw Error('offline')}
+  }))
+  try{
+    const db=await mf.getD1Database('Test')
+    await db.prepare(schema).run()
+    for(const ok of [true,false]){
+      await db.prepare('DELETE FROM d07_state').run()
+      const e=await setup(obs=>ledger(db,obs)),x=e.x
+      x.reply=(q,reply)=>{
+        if(q.phase!=='R'||q.op!=='history')return
+        const r=reply({rows:x.rows,more:false,final:true})
+        if(!ok)r.body=r.body.replace('"amount":2','"amount":2.0000000000000001')
+        return r
+      }
+      await x.tick(slot)
+      e.restart()
+      const s=await x.read()
+      assert.equal(!!s.effect,!ok)
+      assert.equal((await currentReport(x.store,slot)).verifiedPoints,ok?2:0)
+      await x.tick(slot+SLOT)
+      assert.equal(x.count('checkin'),1)
+    }
+  }finally{await mf.dispose()}
+})
+for(const pages of [1,2])test('RF-A02 H6/H7 recording bound and H8 '+pages,async()=>{
+  for(const ms of [undefined,-1,NaN,0.1,Infinity,33*60000-1,33*60000,33*60000+1,hour]){
+    const x=contractFixture()
+    Object.assign(x.plan,{pages,finalDelay:hour})
+    if(pages===2)x.reply=(q,reply)=>q.op==='history'?
+      reply({rows:q.page===1?[]:x.rows,more:q.page===1,final:true}):null
+    x.plan.calendar.recordingLag=ms
+    const ok=[1979999,1980000].includes(ms)
+    assert.equal(await x.start(),ok?'READY':'OFF')
+    if(ok)assert.deepEqual(await week(x,ms),Array(7).fill('MATCH'))
+    assert.equal(x.count('checkin'),ok?7:0)
+  }
+})
+test('RF-A03 invalid clocks and veto do not settle, H8 closes once',async()=>{
+  const x=contractFixture()
+  await x.start()
+  await x.tick(slot)
+  const old=await x.store.read()
+  for(const bad of [Infinity,-Infinity,NaN,undefined,-1,first+7*DAY+0.5,2**53,slot-1]){
+    x.now=bad
+    await x.engine.finalize()
+    assert.deepEqual(await x.store.read(),old)
+  }
+  x.now=first+7*DAY
+  x.health.safeClock=false
+  await x.engine.finalize()
+  assert.deepEqual(await x.store.read(),old)
+  x.health.safeClock=true
+  await x.engine.finalize()
+  const closed=await x.store.read()
+  assert.equal(closed.state.pilot,'COMPLETED')
+  assert.equal(closed.state.tasks.filter(t=>t.result==='MISSED').length,6)
+  await x.engine.finalize()
+  assert.deepEqual(await x.store.read(),closed)
+})
+test('RF-A03 invalid clock before transport and terminal STOP',async()=>{
+  const x=contractFixture()
+  await x.start()
+  x.hook=(phase,op)=>{if(phase==='CONFIRMED'&&op==='checkin')x.now=Infinity}
+  await x.tick(slot)
+  await x.engine.stop(x.plan.run)
+  const s=await x.read()
+  assert.equal(s.pilot,'STOPPED')
+  assert.equal(s.tasks.some(t=>t.result==='MISSED'),false)
+  assert.equal(x.count('checkin'),0)
+  assert.ok(s.effect)
+})

@@ -18,7 +18,7 @@ function review(s,t) {
   return fence(s,'REVIEW')
 }
 function settle(s,now) {
-  if(s.owner) return
+  if(!safe(now)||!safe(s.end)||s.owner)return
   for(const t of s.tasks) {
     if(t.phase==='CLOSED') continue
     if(t.attempt==='NONE') {
@@ -69,10 +69,14 @@ function healthy(s,control,now,h=control.status()) {
 
 // The harness supplies a private synthetic control journal, clock and simulated
 // responder. Neither the module nor the Worker has a network transport.
-export function simulator(store,control,clock,respond,hook=()=>{}) {
+export function simulator(store,control,readClock,respond,hook=()=>{}) {
+  function sample(){
+    try{return readClock()}catch{return undefined}
+  }
   async function start(plan) {
+    const now=sample()
     if(plan?.mode!=='SYNTHETIC' || !safe(plan.first) || plan.first%DAY ||
-      plan.first<=clock() || !safe(plan.first+7*DAY) || !safe(clock()) || !(plan.profile==='M11'?simulationCapacity(plan.capacity):
+      plan.first<=now || !safe(plan.first+7*DAY) || !safe(now) || !(plan.profile==='M11'?simulationCapacity(plan.capacity):
         plan.profile==='CONTRACT' && productionCapacity(plan)) ||
       !['approved','c1Final','oldOff','exclusive','terms','resetUTC','archives','independentCut','noReplay','free','cpuBound','identity','coverage'].every(k=>plan[k]===true) ||
       ![plan.run,plan.subject,plan.release].every(x=>typeof x==='string'&&/^[a-z0-9_-]{1,32}$/.test(x)) ||
@@ -87,7 +91,8 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
       const strict=plan.profile==='CONTRACT'
       if(strict && admission(plan,s).result!=='PASS')return 'OFF'
       const candidate={...plan,end,interval:strict?plan.calendar.interval:86700000,anchorFact:s.anchorFact??s.legacy?.anchorFact??null}
-      if(control.retired(plan.run)!==false || !healthy(candidate,control,clock()) || control.status().expires<end) return
+      const observed=sample()
+      if(observed<now || observed>=plan.first || control.retired(plan.run)!==false || !healthy(candidate,control,observed) || control.status().expires<end) return
       if(s.run && (plan.archiveConfirmed!==true||s.anchor!==plan.anchor || s.balance!==plan.balance)) return
       Object.assign(s,{...candidate,epoch:(s.epoch??0)+1,pilot:'READY',health:'OK',mandate:'VALID',
         tasks:Array.from({length:7},(_,i)=>({id:plan.run+'_'+i,day:plan.first+i*DAY,
@@ -104,15 +109,15 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
     return store.change(s=>{
       if(!s.run||s.run!==run||s.pilot==='STOPPED') return
       hold(s,'STOP',true)
-      settle(s,clock())
+      settle(s,sample())
       return true
     })
   }
 
   async function resume(proof) {
     return store.change(s=>{
-      const now=clock(), t=pending(s)
-      if((t&&!validReady(s,t)) || !safe(s.wait) || s.pilot!=='PAUSED'||s.blocks.includes('STOP')||s.effect&&!t ||
+      const now=sample(), t=pending(s)
+      if(!safe(now)||(t&&!validReady(s,t)) || !safe(s.wait) || s.pilot!=='PAUSED'||s.blocks.includes('STOP')||s.effect&&!t ||
         proof?.authenticated!==true||proof.subject!==s.subject||proof.release!==s.release||proof.version!==s.version||proof.owner!==true||proof.review!==true||proof.run!==s.run||proof.epoch!==s.epoch||
         proof.official!==true||proof.drained!==true||proof.coverage!==true||
         proof.expires<=now||!safe(proof.expires)||!safe(proof.wait)||
@@ -139,9 +144,18 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
   }
 
   async function tick(release,slot,workerAt=slot) {
-    const began=clock(),day=dayOf(began)
+    const began=sample()
+    if(!safe(began))return 'OFF'
+    const day=dayOf(began)
     if(release?.mode!=='SYNTHETIC'||!safe(began)||!safe(release.first)||
        day<release.first||day>=release.first+7*DAY) return 'OFF'
+    let observed=began
+    function clock(){
+      const now=sample()
+      check(safe(now)&&now>=observed,'CLOCK')
+      observed=now
+      return now
+    }
     const owner=crypto.randomUUID()
     let job,handoff
     try {
@@ -235,27 +249,28 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         const pre=control.authorize({...challenge,stage:'pre'})
         check(validProof(pre,{...challenge,stage:'pre'},clock(),clock()+10000))
         const debited=await store.change(s=>{
+          const now=clock()
           const minimum=op==='identity'?job.pages+2:op==='history'?job.pages-page+2:1
           // A slow seal or page may consume the original margin. A partial
           // read spends its debit but never substitutes for a complete sweep.
-          if(phase==='R' && !job.r && !fitsIdentity(clock(),minimum)){
+          if(phase==='R' && !job.r && !fitsIdentity(now,minimum)){
             // This path only releases the owner. It grants no I/O.
-            guard(s,0,clock(),{...control.status()},identity)
-            defer(s,get(s),clock())
+            guard(s,0,now,{...control.status()},identity)
+            defer(s,get(s),now)
             return false
           }
-          guard(s,minimum*10000)
+          guard(s,minimum*10000,now)
           const t=get(s),n=s.daily[day]
           check(!s.open && (op==='identity'||identity!==null))
           if(post) {
             check(t.phase==='ELIGIBLE'&&s.health==='OK'&&!n.p&&n.g+6<=12&&
-              totals(s)+6<=84&&clock()>=s.last+s.interval&&
+              totals(s)+6<=84&&now>=s.last+s.interval&&
               claim(s,t,['day:'+day,'period:'+day]))
             n.p++
             t.post=key
             t.clockError=job.error
             t.reserve=6
-            t.debitAt=clock()
+            t.debitAt=now
             s.last=t.debitAt+10000+job.error
           } else {
             check(n.g<12&&totals(s)<84)
@@ -269,7 +284,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           }
           s.open=key
           s.access[key]={op,page,task:t.id,day,owner,phase,epoch:s.epoch,seq:++s.seq,state:'DEBIT',
-            debitAt:post?t.debitAt:clock()}
+            debitAt:now}
           if(post) {
             const a=s.access[key]
             a.delay=s.finalDelay
@@ -301,14 +316,14 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             (from==='DEBIT'?intactDeadline(s,get(s),a):validReady(s,get(s))))
           if(next==='EXPOSED') {
             a.state=next
-            a.exposed=clock()
+            a.exposed=now
             if(post){
               s.last=a.exposed+10000+job.error
               extendReady(get(s),a,a.exposed+(a.delay?10000+a.delay:0)+job.error)
             }
           } else {
             a.consumed=true
-            a.authorized=clock()
+            a.authorized=now
             a.nonce=request.nonce
             if(post)get(s).authorized=a.authorized
           }
@@ -366,18 +381,18 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           a.status=response.status
           a.sent=at
           a.at=received
-          if(post){t.sent=at;s.last=at+job.error;extendReady(t,a,clock()+job.error+s.finalDelay)}
+          if(post){t.sent=at;s.last=at+job.error;extendReady(t,a,now+job.error+s.finalDelay)}
           s.open=null
           if(retry){
             const delay=(phase==='R'?t.round:t.b)>1&&!post?2*SLOT:SLOT
-            s.wait=Math.max(s.wait,clock()+job.error+Math.max(delay,response.delay))
+            s.wait=Math.max(s.wait,now+job.error+Math.max(delay,response.delay))
             if(post){t.attempt='UNCERTAIN';extendReady(t,a,s.wait)}
             else if(phase==='B')t.phase='DEFERRED'
             s.health='DEGRADED'
             s.owner=null
-            settle(s,clock())
+            settle(s,now)
           } else {
-            finish(s,t,data,key)
+            finish(s,t,data,key,now)
             if(post && s.owner===null)return 'YIELD'
           }
           return true
@@ -415,7 +430,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           rows.push(...page.rows)
         }
         check(changes!==null)
-        return !!await access('balance',0,(s,t,v,key)=>{
+        return !!await access('balance',0,(s,t,v,key,now)=>{
           const balance=s.access[key]
           balance.value=v.balance
           if(phase==='B'){
@@ -434,9 +449,9 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             const outcome=credit(t,changes,v.balance,final,receipt,s.seen)
             s.owner=null
             if(outcome==='WAIT'){
-              s.wait=Math.max(s.wait,clock()+job.error+(t.round===1?SLOT:2*SLOT))
+              s.wait=Math.max(s.wait,now+job.error+(t.round===1?SLOT:2*SLOT))
               s.health='DEGRADED'
-              settle(s,clock())
+              settle(s,now)
               return
             }
             close(t,outcome)
@@ -446,6 +461,8 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
               s.anchorFact=changes[0]
               s.balance=v.balance
               s.last=Math.max(s.last,changes[0].time+job.error)
+              if(s.profile==='CONTRACT' && safe(t.sent) && changes[0].time>t.sent+s.calendar.recordingLag)
+                t.recordingExceeded=true
               if(t.attribution!=='limited')s.effect=null
             }
             if(s.effect||s.onlyR)fence(s,outcome)
@@ -455,10 +472,10 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
       }
       if(!job.r){
         if(!await sweep())return 'DEFERRED'
-        if(!await access('checkin',0,(s,t,data)=>{
+        if(!await access('checkin',0,(s,t,data,key,now)=>{
           t.attempt='ACK'
           t.award=data.awarded
-          if(s.finalDelay || job.error || !fitsIdentity(clock()))defer(s,t,clock())
+          if(s.finalDelay || job.error || !fitsIdentity(now))defer(s,t,now)
         }))return 'DEFERRED'
         phase='R'
         first=true
@@ -481,8 +498,10 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             t.sent=handoff.at
             s.access[t.post].sent=handoff.at
           }
-          if(t && t.attempt==='NONE' && t.b) s.wait=Math.max(s.wait,clock()+(t.b===1?SLOT:2*SLOT))
-          if(t && t.round) s.wait=Math.max(s.wait,clock()+(t.round===1?SLOT:2*SLOT))
+          const latest=sample()
+          if(safe(latest)&&latest>observed)observed=latest
+          if(t && t.attempt==='NONE' && t.b) s.wait=Math.max(s.wait,observed+(t.b===1?SLOT:2*SLOT))
+          if(t && t.round) s.wait=Math.max(s.wait,observed+(t.round===1?SLOT:2*SLOT))
           return hold(s,error?.message==='ANCHOR'?'ANCHOR':'UNCERTAIN')
         })
       } catch { control.cut(release.run) }
@@ -499,9 +518,11 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
   }
   return {start,tick,stop,resume,retire,async finalize(){
     return store.change(s=>{
-      if(!s.run||clock()<s.end)return
+      const now=sample()
+      if(!s.run||!safe(now)||!safe(s.end)||now<s.end||now<s.last||
+         control.status().safeClock!==true||s.pilot==='COMPLETED')return
       if(s.owner)hold(s,'ORPHAN')
-      settle(s,clock())
+      settle(s,now)
       return true
     })
   }}
