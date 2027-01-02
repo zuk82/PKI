@@ -1,6 +1,6 @@
 # D07 · Kapasitas dan kelayakan Rp0
 
-WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41 · 2 Januari 2027 UTC
+WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **Layak untuk diuji pada Free, Rp0 produksi NOT_VERIFIED.** Kuota nominal cukup untuk model di bawah. Risiko penentu adalah CPU per pemicu, ketidakpastian pengantaran dan beban akun bersama, kelangsungan STOP, serta hak dan biaya Digital Baseline. Keputusan sekarang OFF. Tidak ada akses billing atau telemetri akun.
 
@@ -31,7 +31,7 @@ Selisih 14 akses menambah 126 SQL, yaitu 9 per akses pada skenario ini. 777 = 19
 
 ## Cara menghitung estimasi
 
-N = pemicu masuk termasuk duplikat, C = request kendali termasuk tantangan, M = N+C. Alokasikan satu invokasi pintu dan satu RPC objek per M untuk berjaga-jaga. A = GET+POST, J = slot berat. Tidak ada pengiriman bukti eksternal rutin. Semua koefisien berikut adalah **asumsi perencanaan**, diuji ulang pada profil yang dibekukan.
+N = pemicu masuk termasuk duplikat, C = request kendali termasuk tantangan, M = N+C sebelum cadangan darurat. Angka tabel dasar dan H0/H8 berikut belum termasuk empat unit tambahan wajib di bagian PD-DL-02. Alokasikan satu invokasi pintu dan satu RPC objek per M untuk berjaga-jaga. A = GET+POST, J = slot berat. Tidak ada pengiriman bukti eksternal rutin. Semua koefisien berikut adalah **asumsi perencanaan**, diuji ulang pada profil yang dibekukan.
 
 - Normal harian N=28, C=0, J=1. Satu halaman, B tiga GET, POST sekali, R langsung dua GET dengan identitas masih sah. Memerlukan finalDelay nol yang terbukti.
 - Gangguan N=32 termasuk empat duplikat, C=4, J=3. Satu GET B ditunda, B berikutnya lengkap, satu POST, GET pertama R gagal aman, lalu R tiga GET. Total 8 GET + 1 POST. Hanya bila jeda dan bukti tanpa veto cukup. Alternatif dua halaman dan R terpisah juga memerlukan 8 GET + 1 POST.
@@ -79,21 +79,21 @@ Tambahkan H0 dan H8 masing-masing hingga 16 permintaan admin, 16 RPC, 32 SQL (12
 
 Angka CPU adalah plafon rekayasa, tidak ada kalibrasi produksi. Catat CPU per eksekusi, puncak, P99, wall, pembatalan dan exceededCpu untuk rilis persis. Uji dingin, kondisi H7, 40 baris, 65.536 byte, konkurensi dan STOP saat kuota rendah. Tanpa bukti puncak memadai, tahan. Jangan membagi durasi Node dengan jumlah slot.
 
-D1 cadangan 8 MB untuk singleton ≤128 KiB, metadata, indeks dan pertumbuhan. Jurnal ≤16 ringkasan gabungan × 512 byte × 504 RPC = 4.128.768 byte sebelum indeks. Sisihkan 16 MB untuk SQLite termasuk catatan admin, veto, jejak awal dan akhir. Batasi ukuran, jangan menghapus bukti untuk membuka izin. Arsip pribadi dua salinan masing-masing hingga 8 MB (total 16 MB) di penyimpanan yang sudah ada dan terpisah, tanpa unggahan GitHub. Pertahankan sampai audit dan sengketa selesai sesuai kebijakan Owner. Bila penyimpanan independen wajib tersedia terus meski akun hilang, solusi ini belum membuktikannya. Verifikasi ukuran fisik dan cakupan cadangan sebelum start.
+D1 cadangan 8 MB untuk singleton ≤128 KiB, metadata, indeks dan pertumbuhan. Jurnal ≤16 ringkasan gabungan × 512 byte × 532 RPC = 4.358.144 byte sebelum indeks. Sisihkan 16 MB untuk SQLite termasuk catatan admin, veto, jejak awal dan akhir. Batasi ukuran, jangan menghapus bukti untuk membuka izin. Arsip pribadi dua salinan masing-masing hingga 8 MB (total 16 MB) di penyimpanan yang sudah ada dan terpisah, tanpa unggahan GitHub. Pertahankan sampai audit dan sengketa selesai sesuai kebijakan Owner. Bila penyimpanan independen wajib tersedia terus meski akun hilang, solusi ini belum membuktikannya. Verifikasi ukuran fisik dan cakupan cadangan sebelum start.
 
 ## Kapasitas bersama PKI v2 dan keputusan biaya
 
-Pertahankan `fits` M11 untuk setiap tanggal, tujuh baris rencana, tail ≤1 dan bukti guaranteed. Gunakan maksimum antara cadangan lama (276 request, 5.824 baca, 2.051 tulis, 766.976 byte) dan perhitungan baru per dimensi yang sejenis. Tambahkan meter baru. Jangan menganggap angka lama sebagai tagihan. Untuk kehati-hatian, bahkan 72 pintu + 72 RPC <276.
+Pertahankan `fits` M11 untuk setiap tanggal, tujuh baris rencana, tail ≤1 dan bukti guaranteed. Gunakan maksimum antara cadangan lama (276 request, 5.824 baca, 2.051 tulis, 766.976 byte) dan perhitungan baru per dimensi yang sejenis. Tambahkan meter baru. Jangan menganggap angka lama sebagai tagihan. Untuk kehati-hatian, bahkan 76 pintu + 76 RPC <276.
 
 | Batas kerja 80% | Cadangan D07 saat stres | Maksimum pekerjaan lain termasuk v2 |
 |---|---:|---:|
 | 80.000 request Worker | 276 | 79.724 |
 | 4.000.000 baca D1 | 86.400 | 3.913.600 |
 | 80.000 tulis D1 | 7.200 | 72.800 |
-| 4.000.000 baca bila digabung objek | 104.832 | 3.895.168 |
-| 80.000 tulis bila digabung objek | 16.416 | 63.584 |
-| 80.000 RPC objek | 72 | 79.928 |
-| 10.400 GB-s | 1.105,92 | 9.294,08 |
+| 4.000.000 baca bila digabung objek | 105.856 | 3.894.144 |
+| 80.000 tulis bila digabung objek | 16.928 | 63.072 |
+| 80.000 RPC objek | 76 | 79.924 |
+| 10.400 GB-s | 1.167,36 | 9.232,64 |
 | 400 MB ingest | 766.976 byte | 399.233.024 byte |
 
 Batasi pemakaian hingga 80 skrip, 4 Cron, 8 D1 dan 80 kelas **termasuk** D07. Sebelum penambahan maksimal 78 skrip, 3 Cron, 7 D1 dan 79 kelas lain. Storage agregat kerja 4 GB per layanan, ruang lain masing-masing 3.992 MB dan 3.984 MB. D1 khusus di bawah 400 MB. Bila ada resource uji tambahan, masukkan dahulu. Jangan mengubah v2 untuk mendapat ruang.
@@ -101,3 +101,18 @@ Batasi pemakaian hingga 80 skrip, 4 Cron, 8 D1 dan 80 kelas **termasuk** D07. Se
 Prasyarat H0 berupa bukti tersanitasi plan Free, pemakaian berjalan, puncak per UTC setidaknya satu pekan sebanding, proyeksi maksimum pekerjaan lain hingga H8 dan batas yang benar-benar ditegakkan. Histori rendah saja tidak menjamin ruang. Periksa [metrik Worker](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/), [D1](https://developers.cloudflare.com/d1/observability/metrics-analytics/), metrik objek, pemakaian tertagih dan tarif penyedia. Anggaran tetap dapat diperiksa otomatis dari penghitung lokal hanya jika kapasitas lain terikat sepanjang pilot. Tanpa batas terpercaya untuk v2, trafik publik atau duplikasi, perlu isolasi Free yang sah atau tetap BLOCK. Jangan mengaktifkan add-on atau upgrade.
 
 Pada H8 cocokkan penggunaan aktual, kehilangan observasi, tagihan dan periode penagihan setelah final. Laporkan biaya inkremental layanan dalam rupiah hanya bila seluruh sumber membuktikannya. Jangan memakai nilai reward sebagai pengurang biaya.
+
+## PD-DL-02 · Anggaran total dengan cadangan terpisah
+
+Tambahkan E=4 per tanggal ke M, bukan ke C dalam rumus D1. Jalur darurat hanya memakai penjaga. Kenaikan harian maksimum rencana adalah 4 request Worker, 4 RPC, 1.024 baris baca dan 512 tulis objek, 32.768 byte ingest, 32 ms CPU pintu (4 × 8), 1.000 ms CPU objek (4 × 250) serta 1,024 GB-s (4 × 2 × 0,128). Tidak ada SQL D1 tambahan. Ini alokasi, bukan konsumsi jika STOP tidak digunakan. Dua detik per RPC perlu dibuktikan, bukan SLA.
+
+| Profil termasuk E | Pintu dan RPC masing-masing | Baca / tulis objek | GB-s | Byte ingest | CPU pintu / objek ms |
+|---|---:|---:|---:|---:|---:|
+| Normal hari | 32 | 8.192 / 4.096 | 23,296 | 262.144 | 88 / 2.400 |
+| Gangguan hari | 40 | 10.240 / 5.120 | 55,552 | 327.680 | 212 / 4.600 |
+| Stres hari | 76 | 19.456 / 9.728 | 865,280 | 622.592 | 608 / 19.000 |
+| Normal pekan | 224 | 57.344 / 28.672 | 163,072 | 1.835.008 | 616 / 16.800 |
+| Gangguan pekan | 280 | 71.680 / 35.840 | 388,864 | 2.293.760 | 1.484 / 32.200 |
+| Stres pekan | 532 | 136.192 / 68.096 | 6.056,960 | 4.358.144 | 4.256 / 133.000 |
+
+Gunakan target CPU profil dasar untuk M dan batas stres untuk E. Untuk G6 gunakan plafon stres bagi seluruh panggilan. Dalam sensitivitas 120 detik semua RPC, 76 × 120 × 0,128 = 1.167,36 GB-s. Tabel kapasitas bersama di atas sudah memasukkan E. Cadangan Worker dan ingest lama tetap lebih besar. Batas gabungan baca memakai 86.400 + 19.456, tulis 7.200 + 9.728. Sisihkan tambahan yang sama pada masing-masing H0 dan H8 sehingga 20 permintaan admin termasuk darurat, 20 RPC, 5,120 GB-s dan 163.840 byte, di luar migrasi atau Cron tertinggal. Jika v2 atau trafik tak terduga dapat memakan ruang ini, cadangan aplikasi tidak menjamin layanan. Rp0 tetap NOT_VERIFIED.

@@ -96,3 +96,9 @@ Berikutnya — simulasikan gerbang kalender dan cadangan STOP. LOCAL_ONLY, CI NO
 Induk remote 2805a2b888e790dcbc35fd530ba81090e2efd224. Model offline memblokir 8/14 profil dasar. Pertama gagal asumsi hari gagal 360 menit dua halaman. Jejak M11 menunjukkan R H4 memakai empat GET H5, sehingga B H5 tertahan sebelum H7. Interval 1.460 menit dua halaman juga mencapai batas GET lebih dahulu. Ekspektasi dikoreksi, uji ulang lulus. Perhitungan tiga profil serta STOP dengan dan tanpa resi, D1 absen dan platform gagal sesuai model.
 
 Berikutnya — selaraskan enam dokumen dan verifikasi ulang. LOCAL_ONLY, CI NOT_EXECUTED tanpa run atau attempt. D07 OFF, D06 BLOCK.
+
+## PD8 · D07-PROD-REV-2B73 · Kandidat revisi kalender dan STOP
+
+Induk remote e00e281ae3236f35d39de4fcdfb26fe5ab5e8aa1. PD-DL-01 dan PD-DL-02 ditangani dalam desain. Enam dokumen dan tiga skrip tercakup manifest. 42 kasus lama identik, 10 tambahan. Model menghitung ulang tabel dasar dan cadangan, status G6 tetap BLOCK sampai prasyarat operasional terbukti. Bukti baru P1–P8 sekunder dari Dev Lead.
+
+Berikutnya — verifikasi clone remote dan ulangi reproduksi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run atau attempt. D07 OFF, D06 BLOCK.

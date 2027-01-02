@@ -5,6 +5,7 @@ t=(p/'D07-PROD-TEST-MATRIX.md').read_text()
 cases=re.findall(r'^\| ([ASPO]\d\d) ·',t,re.M)
 assert len(cases)==len(set(cases))==42
 print('cases',len(cases))
+assert len(set(re.findall(r"^\| (V\d\d) ·",t,re.M)))==10
 for i,(n,c,j,g) in enumerate([(28,0,1,5),(32,4,3,8),(56,16,56,12)]):
  m=n+c
  q,w=(128*n+32,64*n+16) if i==2 else (4*n+10*(g+1)+8*j+32,2*n+4*(g+1)+2*j+16)
@@ -17,7 +18,13 @@ for i,(n,c,j,g) in enumerate([(28,0,1,5),(32,4,3,8),(56,16,56,12)]):
  print('ok',i+1,q,w,d)
  # Reservasi tambahan di atas M kontrol dan Cron
  e=m+4
- print('with reserve', e,e*256,e*128,d+decimal.Decimal('1.024'),8192*e)
+ rows=[l for l in b.split('Profil termasuk E |')[1].split('\n\n')[0].splitlines() if l.startswith('| ') ]
+ for k in (1,7):
+  line=rows[i+(3 if k==7 else 0)]
+  actual=[decimal.Decimal(x.strip().replace('.','').replace(',','.')) for x in line.split('|')[2:-1] for x in x.split('/')]
+  values=[e,e*256,e*128,d+decimal.Decimal('1.024'),8192*e,m*[2,5,8][i]+32,m*[50,100,250][i]+1000]
+  assert actual==[k*x for x in values],(line,values)
+ print('with reserve' , e,e*256,e*128,d+decimal.Decimal('1.024'),8192*e)
  assert 3*q*4+e*256<=105856 and 2*w+e*128<=16928
  assert e<=76 and e*8192<=766976
  assert e*120*decimal.Decimal('0.128')<=decimal.Decimal('1167.36')

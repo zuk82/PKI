@@ -1,6 +1,6 @@
 # D07 · Kendali, STOP dan pemulihan
 
-WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41 · 2 Januari 2027 UTC
+WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **Aturan keputusan** — jika satu syarat pengiriman tidak diketahui, hentikan sebelum jaringan. Jika satu POST mungkin telah dikirim, jangan kirim lagi. D07 OFF, D06 BLOCK. Seluruh prosedur di bawah untuk implementasi yang kelak diotorisasi.
 
@@ -83,3 +83,20 @@ Satu Workers Secret di skrip penjaga saja, tanpa variabel plaintext, berkas bers
 Bangun request baru hanya dari tabel P yang disahkan. Cocokkan HTTPS, host ASCII persis, port standar, path literal, metode, tipe isi dan query numerik sebelum menambahkan autentikasi. Tanpa input URL, cookie, proxy bebas, redirect, DNS override, fallback atau cache. `redirect=manual` dengan semua 3xx ditolak. Batasi keluaran log ke kode alasan, nomor urut dan agregat nonidentitas. Allowlist kode tidak menjamin isolasi terhadap rilis berbahaya. Audit seluruh jalur fetch dan integritas rilis.
 
 Rujukan resmi Cloudflare — [SQLite dan transaksi](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/), [urutan RPC](https://developers.cloudflare.com/durable-objects/api/stub/), [jam](https://developers.cloudflare.com/workers/runtime-apis/web-standards/), [Secrets](https://developers.cloudflare.com/workers/configuration/secrets/), [redirect](https://developers.cloudflare.com/workers/runtime-apis/request/#redirect-handling), [migrasi](https://developers.cloudflare.com/d1/reference/migrations/), [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/).
+
+## PD-DL-02 · Prioritas darurat saat kontrol biasa habis
+
+Cadangkan **empat permintaan pintu dan empat RPC objek per tanggal UTC**, termasuk H0 dan H8, di luar maksimum 16 kendali biasa. Selama penutupan belum terbukti, terus anggarkan per hari. Satu unit adalah satu pesan sah tanpa tantangan tambahan dan satu metode objek. Tidak ada D1, GET atau POST penyedia di jalur konfirmasi. Setiap kelas terpisah dan tidak dapat dipinjam.
+
+| Urutan | Unit | Operasi dan bukti minimum |
+|---|---:|---|
+| 1 | 1 | STOP bertanda tangan. Tetapkan larangan sebelum pekerjaan lain, persistensikan versi, epoch dan resi. |
+| 2 | 1 | STOP ulang dengan ID semantik sama dan pesan bertanda tangan yang masih sah. Jika yang pertama hilang sebelum tiba, lakukan cut. Bila sudah tersimpan, kembalikan resi yang sama tanpa menaikkan epoch lagi. |
+| 3 | 1 | STATUS darurat terikat run dan ID STOP, baca ulang jurnal. Hanya CUT_CONFIRMED bila larangan durabel cocok. |
+| 4 | 1 | RECOVER-CONTROL setelah koneksi pulih atau restart. Buat stub baru, baca larangan dan nomor urut langsung dari objek yang sama. Tidak menjalankan resume, aktivasi atau pemulihan database. |
+
+Pintu memisahkan pesan darurat bertanda tangan sebelum antrean kontrol biasa. Penjaga memverifikasi ulang dan menyimpan penghitung per kelas dan hari dalam SQLite. Dahulukan STOP dari semua pekerjaan yang belum diserahkan. Jangan menunggu lock D1 atau drain. Batasi kendali biasa sebelum menyentuh ruang cadangan, termasuk tantangan, status rutin dan administrasi. Setelah 16, tolak kendali biasa berikut tanpa mutasi bisnis. Permintaan ditolak tetap bisa memakai meter platform. Anggarkan beban penolakan di luar M, blokir START bila tidak terikat. Lindungi ruang tulis darurat, waktu CPU dan durasi melalui pemeriksaan kapasitas sebelum operasi biasa. Jangan menghapus veto pada reset UTC. Replay tanpa tanda tangan sah tidak mendapat prioritas.
+
+Contoh 16/16 biasa habis, D1 mati, platform sehat. STOP pertama mengubah urutan cut sekali tetapi resi hilang, Owner melihat UNKNOWN. STOP kedua mengembalikan resi, STATUS membuktikan larangan, RECOVER-CONTROL memeriksa ulang jurnal bila dibutuhkan. Sisa darurat berturut-turut 3, 2, 1, 0. D1 diselaraskan kemudian memakai anggaran administratif yang tersedia. Tidak ada pembukaan kembali. CUT_CONFIRMED tidak membuktikan drain atau pencabutan penyedia.
+
+Cadangan ini batas internal desain. Cloudflare tidak menyisihkan slot jaringan, CPU atau antrean fisik berdasarkan pembagian ini. Jika platform gagal, jurnal hilang, biaya melampaui asumsi, perintah tidak sampai atau bukti belum cukup sesudah jatah habis, pertahankan UNKNOWN dan segera gunakan pemutusan alternatif di atas. Jangan menunggu hari berikut atau mengganti objek. Penolakan pengulangan tambahan tidak boleh menghapus larangan. Jika dibutuhkan lebih dari empat panggilan untuk memperoleh bukti, catat kegagalan sasaran kendali. Tanpa uji runtime dan ruang akun yang terbukti, G6 tetap BLOCK.

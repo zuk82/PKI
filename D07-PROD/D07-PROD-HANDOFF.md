@@ -1,6 +1,6 @@
 # D07 · Serah terima untuk auditor dan eksekutor
 
-WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41 · 2 Januari 2027 UTC
+WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **Hanya rancangan.** D07 MODE=OFF. D06 BLOCK untuk aktivasi tambahan. C1 dan runtime NOT_VERIFIED. Jangan memakai dokumen ini sebagai persetujuan tindakan akun. Tujuan berikutnya adalah audit desain independen.
 
@@ -14,7 +14,7 @@ WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41 · 2 Januari 2027 UTC
 | G3 · integrasi sintetis | Eksekutor dan auditor terpisah | Latih dua Worker dan objek, migrasi, kegagalan, aplikasi kendali Termux dan rollback terhadap sink tertutup. Ulang [matriks L/I](D07-PROD-TEST-MATRIX.md). Audit rilis, jalur jaringan, dependensi, redaksi dan kelangsungan bukti. |
 | G4 · persiapan terkunci | Operator setelah mandat cloud terpisah | Periksa akun Free dan v2. Uji beban dengan data sintetis pada runtime yang diizinkan, pastikan pagu [biaya](D07-PROD-BUDGET.md), aturan retry, jam, STOP dan kanal alternatif. Tidak ada akses penyedia atau jadwal aktif dari persiapan pasif. |
 | G5 · peralihan | Owner dan operator dengan izin spesifik | Selesaikan prosedur D06 di bawah, pastikan eksklusif, arsip, impor dan bukti baca berizin. Tinjau kembali seluruh konfigurasi setelah binding secret. Kesiapan tidak boleh otomatis mengaktifkan. |
-| G6 · keputusan pilot | Dev Lead dan Owner | Rekomendasi teknis pada SHA final dan persetujuan Owner terpisah atas akun, tindakan, rilis, first/end, anggaran, risiko dan STOP. Jika disetujui kelak, siapkan satu Cron saat masih terkunci, verifikasi ekspresi/propagasi dan rencana, kemudian mandat satu kali sebelum first. Bila terlambat, batal dan bersihkan. |
+| G6 · keputusan pilot | Dev Lead dan Owner | Rekomendasi teknis pada SHA final dan persetujuan Owner terpisah atas akun, tindakan, rilis, first/end, anggaran, risiko dan STOP. Wajib lulus gerbang kalender dan cadangan STOP sebelum pemasangan dan ulangi pada START dengan input yang sama serta bukti segar. Jika disetujui kelak, siapkan satu Cron saat masih terkunci, verifikasi ekspresi/propagasi dan rencana, kemudian mandat satu kali sebelum first. Bila terlambat, batal dan bersihkan. |
 | G7 · tutup | Owner dan auditor | Rekonsiliasi H1–H7, berakhir otomatis, verifikasi H8, bersihkan, pensiunkan run, arsip dan periksa biaya akhir. Tidak ada perpanjangan otomatis. |
 
 G1 dapat menemukan hal yang hanya bisa diuji di G4/G5. Daftarkan ketergantungan itu dengan pemilik, sumber dan tanggal berlaku. Pekerjaan sintetis yang diotorisasi dapat dilakukan dengan fixture berlabel. Jangan mengganti bukti wajib dengan hasil fixture.
@@ -52,16 +52,16 @@ Catat secara privat waktu UTC pengambilan, cakupan dan asal. Inventaris seluruh 
 
 ## Kontrak Termux untuk Galaxy S9
 
-**Nama perintah di bawah adalah spesifikasi antarmuka mendatang.** Tidak ada installer atau CLI aktif. Rancang satu klien Python ringan dengan dependensi verifikasi yang dipatok, tanpa Node, build lokal, daemon, jaringan harian atau penyimpanan shared Android. Profil privat mengunci tujuan, alias dan versi rilis. Tampilan satu layar, waktu UTC, ringkasan tanpa data akun, ekspor privat opsional. Perintah tidak menerima kredensial sebagai argumen. Hindari clipboard untuk material sensitif dan tracing shell.
+**Nama perintah di bawah adalah spesifikasi antarmuka mendatang.** Tidak ada installer atau CLI aktif. Untuk rotasi, konfirmasi persyaratan tanda tangan DID lewat kanal resmi Owner. Jangan memasukkan material penandatanganan DID ke runtime atau memanggil rotate-key pada pilot. Rancang satu klien Python ringan dengan dependensi verifikasi yang dipatok, tanpa Node, build lokal, daemon, jaringan harian atau penyimpanan shared Android. Profil privat mengunci tujuan, alias dan versi rilis. Tampilan satu layar, waktu UTC, ringkasan tanpa data akun, ekspor privat opsional. Perintah tidak menerima kredensial sebagai argumen. Hindari clipboard untuk material sensitif dan tracing shell.
 
 | Perintah usulan yang kelak dapat disalin | Kontrak dan langkah Owner |
 |---|---|
 | `muse status` | Tampilkan run tersamarkan, rilis, waktu pengamatan, MODE, hak efektif, H ke-, end, STOP, X/E, tugas terakhir dan status Cron beserta sumbernya. Bedakan data lama dan live. Jangan menghubungi Digital Baseline. |
-| `muse ready` | Baca bukti C1, eksklusivitas, P1–P8, anggaran, pemutus, kalender, arsip dan hash. Daftar setiap BLOCK/NOT_VERIFIED dan kedaluwarsa. Tidak menulis izin. |
+| `muse ready` | Baca bukti C1, eksklusivitas, P1–P8, anggaran, pemutus, kalender, arsip dan hash. Tampilkan hasil ideal, profil toleransi, hari pertama gagal, penyebab, sisa slot dan empat unit darurat. Daftar setiap BLOCK/NOT_VERIFIED dan kedaluwarsa. Tidak menulis izin. |
 | `muse activate` | Hanya setelah G6. Tampilkan ulang versi, rentang, biaya dan digest rencana. Owner harus mengetik konfirmasi spesifik dan menandatangani tantangan baru. Baca ulang mandat. Jika ACK hilang gunakan status, jangan mengulang aktivasi otomatis. |
 | `muse rewards` | Tujuh baris, asal bukti, atribusi, observasi, poin, bantuan, koreksi dan denominator. Dari ledger dan jurnal, tanpa GET provider. |
 | `muse usage` | Minta proyeksi meter lokal dan ringkasan resmi berizin baca bila ada. Tampilkan interval, sisa 80%, v2, CPU maksimum, cakupan, stok bukti dan tagihan tertunda. Bila sumber tidak ada hasil NOT_VERIFIED. |
-| `muse stop` | Prioritas satu perintah. Tanpa pemeriksaan kesiapan, konfirmasi kedua atau dependensi D1. Tampilkan REQUESTED lalu resi CUT_CONFIRMED, urutan dan in-flight. Jika tak pasti ulangi STOP idempoten, cek status dan gunakan jalur darurat. |
+| `muse stop` | Prioritas satu perintah. Tanpa pemeriksaan kesiapan, konfirmasi kedua atau dependensi D1. Tampilkan REQUESTED lalu resi CUT_CONFIRMED, urutan dan in-flight. Jika tak pasti ulangi STOP sekali dengan ID sama, cek status darurat, lalu baca ulang jurnal melalui pemulihan. Bila masih UNKNOWN gunakan pemutusan alternatif tanpa menunggu reset. |
 | `muse recover` | Diagnosis baca-saja, tampilkan konflik dan bukti yang diperlukan. Tidak menghapus lease, melakukan restore atau mengirim. |
 | `muse resume-review` | Hanya setelah izin baru untuk PAUSED, tinjau bukti dan tantangan terikat epoch. X perlu rekonsiliasi, E membatasi ke R. STOP terminal. Tandai bantuan. |
 | `muse cron-status` | Pemeriksaan baca-saja target dan seluruh ekspresi melalui kanal admin terpisah. Tidak mempercayai berkas lokal sebagai keadaan runtime. |
@@ -93,4 +93,4 @@ cd D07-PROD
 sha256sum --check --strict SHA256SUMS.txt
 ```
 
-Harus tepat enam entri Markdown lulus. Manifest tidak mencakup dirinya sendiri dan ops. Bandingkan tree D07-PROD kandidat dengan checkpoint akhir. Selisih setelah kandidat hanya catatan ops. Untuk PKI-INFRA-001, catat SHA pemeriksaan, hasil, batas bukti, kegagalan pertama dan langkah lanjut. Tanpa dispatch Actions, run ID dan attempt tetap kosong atau tanda hubung.
+Harus tepat sembilan entri lulus, enam Markdown dan tiga skrip offline. Jalankan juga prosedur audit di [matriks](D07-PROD-TEST-MATRIX.md). Manifest tidak mencakup dirinya sendiri dan ops. Bandingkan tree D07-PROD kandidat dengan checkpoint akhir. Selisih setelah kandidat hanya catatan ops. Untuk PKI-INFRA-001, catat SHA pemeriksaan, hasil, batas bukti, kegagalan pertama dan langkah lanjut. Tanpa dispatch Actions, run ID dan attempt tetap kosong atau tanda hubung.

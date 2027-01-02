@@ -1,8 +1,8 @@
 # D07 · Matriks pengujian dan penerimaan independen
 
-WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41 · 2 Januari 2027 UTC
+WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
-**Semua kasus rancangan baru NOT_EXECUTED.** Gunakan matriks ini untuk mengaudit rancangan dahulu. Implementasi dan pengujian layanan memerlukan mandat baru. D07 OFF, tambahan aktivasi D06 BLOCK.
+**42 kasus asli tetap NOT_EXECUTED pada integrasi produksi.** Hasil model offline dicatat terpisah di bawah. Gunakan matriks ini untuk mengaudit rancangan dahulu. Implementasi dan pengujian layanan memerlukan mandat baru. D07 OFF, tambahan aktivasi D06 BLOCK.
 
 ## Protokol auditor
 
@@ -79,3 +79,43 @@ WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41 · 2 Januari 2027 UTC
 - **Otonomi penuh** membutuhkan tujuh keberhasilan terverifikasi dari tujuh tanggal tanpa bantuan korektif dan jejak bantuan lengkap. Laporan parsial tetap sah bila jujur. Bedakan MATCH, RECOVERED dan derajat atribusi. Empat belas poin internal hanya jika masing-masing dari tujuh kredit bernilai dua terbukti.
 - **Kebersihan dan biaya** memerlukan OFF, Cron kosong, drain, akses runtime berakhir, arsip utuh, seluruh meter dalam batas dan bukti tagihan. Kegagalan Cron dapat lulus uji pagar H8 tetapi gagal penutupan. Kegagalan biaya atau bukti tidak dapat ditutup oleh keberhasilan reward.
 - Auditor menyerahkan hasil per ID dan variasi, temuan, lokasi bukti, batas cakupan dan rekomendasi. Keputusan desain, penerimaan implementasi dan izin produksi terpisah.
+
+## D07-PROD-REV-2B73 · Reproduksi dan audit mandiri
+
+Jalankan dari akar checkout bersih dengan Node 24.22.3 dan Python 3 tanpa opsi optimasi. Tidak perlu jaringan atau dependensi tambahan.
+
+```sh
+(cd D07-PROD && sha256sum --check --strict SHA256SUMS.txt)
+node D07-PROD/offline/repro.mjs
+node D07-PROD/offline/calendar.mjs
+python3 D07-PROD/offline/budget.py
+```
+
+[Reproduksi Dev Lead](https://github.com/zuk82/PKI/blob/f5864d82ecaada0b71d52bb0435333fbbdcef490/records/D07-PROD-REVIEW-9A41.md) hanya disesuaikan path impor. Baca kolom halaman, menit, POST, MATCH, GET dan inisial. Jangan memakai inisial M untuk membedakan MATCH dari MISSED. Bandingkan jumlah MATCH dengan keputusan model sebelum START berikut. BLOCK berarti pilot usulan tidak dimulai, nol kirim. Hasil mesin M11 historis tetap sama.
+
+| Menit | MATCH 1 / 2 halaman | Gerbang 1 halaman | Gerbang 2 halaman |
+|---:|---:|---|---|
+| 0 | 7 / 7 | PASS | PASS |
+| 300 | 7 / 7 | PASS | PASS |
+| 313 | 7 / 7 | PASS | PASS |
+| 314 | 6 / 6 | BLOCK H7 | BLOCK H7 |
+| 315 | 6 / 6 | BLOCK H7 | BLOCK H7 |
+| 360 | 6 / 6 | BLOCK H7 | BLOCK H5 |
+| 720 | 6 / 3 | BLOCK H7 | BLOCK H2 |
+
+Pada 360 dua halaman, H4 mulai 04.45. Ready M11 ideal 10.45 ditambah 10 detik. R H5 memakai 4 GET sehingga tersisa 8, sedangkan B perlu 10. Pada 720 hambatan sama muncul H2. Ini menjelaskan koreksi ekspektasi awal H7 saat audit mandiri. Untuk 314 dan 315 kendala pertama adalah tenggat H7. Enam PASS ideal tidak menyatakan izin produksi.
+
+| ID · tahap | Stimulus tambahan | Kriteria deterministik | Bukti |
+|---|---|---|---|
+| V01 · L | 14 kombinasi tabel | Angka MATCH, putusan dan tanggal gagal identik dengan tabel | SQLite dan keluaran kalender |
+| V02 · L | C1 belum final, last ≥ first, START terlambat, reset/finalitas tidak diketahui | BLOCK INPUT sebelum tick | Kalender |
+| V03 · L | H1 baru tersedia 04.15, delay 298 menit lalu tambah 1 ms | PASS lalu BLOCK H7. Hilang slot pertama pada 300 juga BLOCK | Kalender |
+| V04 · L | Lag 300.000 ms dan galat 450 ms pada 300 menit, lalu masing-masing melampaui batas | PASS kemudian BLOCK. Pada 313 tambahan 1 ms saja di salah satu dimensi menggagalkan H7 | Kalender |
+| V05 · L | Sisa harian p+8 dan p+7, kuota pilot kurang satu, nol hak POST, R lintas hari | PASS tepat batas, selebihnya BLOCK sesuai kekurangan. H1 720 satu halaman diperiksa H2 04.00 | Kalender |
+| V06 · L | Slot R terakhir hilang pada 313, interval 1.460 menit pada delay 300 | NO_R, lalu H7_LIMIT satu halaman dan B_GET dua halaman | Kalender |
+| V07 · L/I | 16 kontrol biasa lalu satu ditolak, STOP dengan dan tanpa resi, D1 mati | Tidak meminjam E. Satu cut meski dua STOP, status dan pemulihan mengonfirmasi tanpa D1 | Model dan J |
+| V08 · L/I | Seluruh platform gagal atau jatah pengulangan habis | UNKNOWN tanpa bukti, jalur alternatif, tidak ada hak aktivasi | Model dan J |
+| V09 · L/I | Hitung tiga profil dan sensitivitas dengan cadangan | Kedua tabel dasar dan total termasuk E cocok, batas akun terjaga atau START ditolak | Perhitungan dan K |
+| V10 · I/V | Lima endpoint diketahui tetapi respons, izin atau tarif belum sah | G1/G6 tertahan. Tidak ada rotasi otomatis atau penandatanganan DID oleh runtime | K N |
+
+Bukti LOCAL_ONLY terbatas pada reproduksi SQLite dan model V01–V09. Model kalender memakai waktu relatif H1, last awal sehari sebelumnya, semua hak dan profil UTC sintetis, final pada R pertama, maksimum dua halaman, satu penulis, satu slot per tugas per fase. Tidak memodelkan seluruh kontrak, keterlambatan transaksi tambahan, autentikasi atau fault produksi. Model STOP mengasumsikan jurnal sehat untuk kasus positif. Verifikasi I/V, pengukuran akun, 42 kasus asli sebagai integrasi dan V10 belum dijalankan. Tidak ada CI.

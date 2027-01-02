@@ -1,6 +1,6 @@
 # D07 · Kesiapan dari simulasi ke operasi
 
-WO-PKI-D07-PROD-DESIGN-001 · D07-PROD-DESIGN-9A41 · 2 Januari 2027 UTC
+WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
 **Keputusan teknis sementara — pertahankan mesin M11.** Implementasi aktif belum ada. Menyalakan variabel lingkungan tidak mengubah Worker ini menjadi pelaksana. D07 MODE=OFF, D06 BLOCK untuk aktivasi tambahan. Kondisi layanan, C1 dan biaya aktual NOT_VERIFIED.
 
@@ -48,3 +48,13 @@ Lokasi relatif [D07](../D07/README.md) kecuali disebutkan lain. Setiap baris men
 | DL-06 | Urutan salah di ekor atau lintas halaman lolos. Cek seluruh gabungan, waktu turun ketat, ID unik sebelum potong atau pin. | history, 54 kasus |
 
 Tambahkan contracts, emulator dan recovery untuk keluaran OFF, kontrol negatif, kegagalan tulis, konkurensi dan H8. Lulus simulasi lama wajib dipertahankan. Uji produksi memerlukan pembanding independen pada batas jaringan dan penyimpanan.
+
+## Revisi setelah PD5
+
+| Temuan | Revisi dan bukti | Belum tersedia |
+|---|---|---|
+| PD-DL-01 | [Gerbang G6](D07-PROD-ARCHITECTURE.md) dan [reproduksi](offline/repro.mjs) membedakan 7/7 dari sekadar mulai aman. [Model](offline/calendar.mjs) menolak profil gagal. | Implementasi penjaga, data C1, jeda resmi, batas jam dan profil aktual |
+| PD-DL-02 | [Empat unit darurat terpisah](D07-PROD-SAFETY.md) dan [hitung ulang](offline/budget.py) setelah 16 kontrol biasa | Pengukuran biaya, prioritas aktual dan ketahanan kanal saat kuota bersama menipis |
+| P1–P8 | Register arsitektur memasukkan lima endpoint dari laporan Dev Lead, bukti sekunder karena CONNECT 403 | Kontrak respons, ikatan identitas, reset, finalitas, laju, biaya, izin dan pencabutan efektif tetap NOT_VERIFIED |
+
+Perubahan terbatas pada desain dan simulasi. Tidak mengubah Core M11, DL-01–06 atau status penerimaan. Lihat [bukti dan batas simulasi](D07-PROD-TEST-MATRIX.md).
