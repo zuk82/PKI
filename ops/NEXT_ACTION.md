@@ -44,3 +44,9 @@ WO-PKI-D07-FIX-002 · D07-FIX-6C21. HEAD awal remote M9 d0886bb3f458a16abb05abcb
 ## M11 · DL-06 GREEN
 
 WO-PKI-D07-FIX-002 · D07-FIX-6C21. RED 5586d3d552dfe19366ac5f889536b5121d940e2a. baseline.mjs memeriksa waktu turun ketat dan ID unik di seluruh riwayat yang diterima. pilot.mjs memeriksa gabungan halaman sebelum mengikat acuan C1. 204 D07 termasuk 54 regresi baru dan 140 baseline lulus. D05 lulus. LOCAL_ONLY. Berikutnya fetch SHA M11, ulangi pada checkout bersih, rekam bukti dan estafet M12. D07 OFF, D06 BLOCK.
+
+## M12 · READY FOR INDEPENDENT RE-AUDIT
+
+WO-PKI-D07-FIX-002 · D07-FIX-6C21. [Kandidat M11](https://github.com/zuk82/PKI/tree/4276455fed2cd7559d8530887a1f27b4ae8255de/D07) terverifikasi dari remote, checkout bersih. [Bukti dan cara reproduksi](D07-DL06-RESULTS.md). M12 hanya memperbarui ops. LOCAL_ONLY, CI NOT_EXECUTED.
+
+Dev Lead dan auditor berikutnya dapat mengulang history.test.mjs di M10 dan M11, menilai batas halaman, waktu seri dan pengikatan C1, lalu memastikan nol POST baru sebelum kirim dan efek tetap tertahan tanpa pengakuan setelah kirim. Keputusan penerimaan oleh Dev Lead dan Owner. MODE=OFF, D06 BLOCK, tanpa aktivasi.
