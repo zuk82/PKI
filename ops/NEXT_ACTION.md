@@ -10,3 +10,9 @@ M2 · M1 remote 0b4a5e7ad52989fb24c77fe4e2f837e68b4bb2ec. 29 tes lokal lulus pad
 M3 · M2 remote a9dd307ace9d0f4dadf6c266034cf4f7dde523cb. Kegagalan pertama lokal pada pengembangan M3, emulator.test.mjs dengan penyimpanan M2. H1 n=28 dari harapan 29. Peserta kedua kalah 16 kali melawan penulis aktif. Perbaikan memakai UPDATE RETURNING atomik sebelum pemilihan pekerjaan. Uji ulang 30/30 lulus termasuk workerd OFF dan D1 terisolasi. Berikutnya audit batas kendali dan laporan.
 
 M4 · M3 remote e2d21765c7f9f6f675fccd15f0fd4482e65bdc8e. Tambahan migrasi C1, koreksi kredit, pemulihan R terbatas, pensiun run dan pengujian batas. Percobaan pertama M4 gagal di emulator, saldo 0 dari harapan 14. Setelah perlindungan pemutusan diperketat, penulis IDLE ikut bersaing walau tidak mengubah data. Mutasi kosong IDLE kini keluar setelah baca primer. Tiga eksekusi lengkap berikutnya lulus masing-masing 49/49. Bukti lokal, tanpa run/attempt CI. Berikutnya konfirmasi ulang dari checkout SHA kandidat bersih.
+
+## M5 · READY FOR INDEPENDENT IMPLEMENTATION AUDIT
+
+Kandidat [4299ee10218272688133168f961480c97f5ca62a](https://github.com/zuk82/PKI/tree/4299ee10218272688133168f961480c97f5ca62a/D07) diverifikasi melalui ls-remote dan fetch. Tree D07 39baa34cf316340558653e8cef5255bc0bab8df2. Checkpoint M5 hanya mengubah ops. SHA M5 adalah commit yang menambahkan bagian ini.
+
+Checkout terpisah dari remote, status bersih. Manifest D07 13/13 sesuai. Suite 49 lulus, 0 gagal, 0 dilewati. Lihat [ringkasan](D07-RESULTS.md) dan [batas bukti](../D07/README.md). Auditor dapat mengulang secara offline pada SHA kandidat. D07 tetap OFF, D06 BLOCK. Tanpa keputusan operasional.
