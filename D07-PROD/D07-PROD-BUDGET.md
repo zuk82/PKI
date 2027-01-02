@@ -141,3 +141,46 @@ Sembilan baris memakai plafon stres yang sama secara konservatif, termasuk H0/H8
 ### Pengukuran ulang lokal
 
 Jalankan node D07/measure.mjs. SQLite penjaga di Node dan D1 Miniflare pada pengukuran berpagar. Puncak SQL satu dan dua halaman masing-masing 84 dan 110. Total 1.344 dan 1.526. Tanpa pengikat jurnal 57 dan 75, total 777 dan 903. Satu baca sebelum dan sesudah admit serta baca balik tiap CAS menambah kueri. Profil berpagar dua halaman menyisakan 18 SQL logis sebelum batas. Biaya start, skema, pembacaan alat dan retry internal tidak tercakup. Jangan gunakan rumus normal PD8 sebagai pagu untuk implementasi baru. G6 memakai amplop stres terlepas dari rata-rata.
+
+## FIX-004 · RA03 dan RA07 · Anggaran yang berlaku
+
+Bagian ini mengganti angka biaya Guardian pada tabel historis PD8 dan PF6 di atas. Sumber eksekusi [capacity.mjs](../D07/capacity.mjs). Ulangi [alat ukur](../D07/measure.mjs) dan [pemeriksa tabel](offline/budget.py). LOCAL_ONLY, tanpa bukti tarif atau CPU cloud.
+
+### Pengukuran SQLite per invokasi lokal
+
+[Harness](../D07/guardian-meter.mjs) menjalankan kode jurnal dan mesin sesungguhnya pada DO SQLite workerd dengan D1 Miniflare terpisah. Alat menjumlahkan rowsRead dan rowsWritten setelah setiap kursor dihabiskan. Database diinisialisasi sebelum pengukuran slot. Satu SELECT singleton memakan satu baca. UPDATE RETURNING memakan dua baca dan satu tulis. Tagihan tidak bisa dihitung hanya dari jumlah hasil atau jumlah kueri. Respons penyedia, waktu, kunci dan kontrol sintetis. Tabel berisi baca / tulis Guardian.
+
+| Jalur | 1 halaman | 2 halaman |
+|---|---:|---:|
+| PF6, satu tick normal | 300 / 52 | 392 / 68 |
+| FIX-004, satu tick normal | 276 / 53 | 360 / 69 |
+| Puncak tick tunggal saat jam maju di setiap sampel | 510 / 170 | 666 / 222 |
+| Dua tick bersamaan, jumlah pasangan | 537 / 179 | 693 / 231 |
+| Kedatangan 56, LIMIT | 39 / 13 | 39 / 13 |
+| Kontrol biasa ke-17 ditolak objek | 1 / 0 | 1 / 0 |
+| STOP | 4 / 1 | 4 / 1 |
+| STOP baru setelah restart dan 90.001 ms | 4 / 1 | 4 / 1 |
+
+Pengurangan berasal dari penggunaan hasil baca pemeriksaan yang sama untuk menyimpan niat, tanpa pengulangan SELECT. Acuan jam yang maju justru menambah penulisan. Uji stres menggerakkan jam Guardian 1 ms per pengamatan. Jam pilot uji tetap deterministik. Dua tick pada H2 diukur bersama dalam satu pemanggilan alat, bukan klaim biaya per RPC. Setelah 196 slot, 7 POST dan saldo sintetis 14, tambah duplikat H7 sampai LIMIT. Pada masing-masing profil, puncak ukuran body kontrol per awal hari H1–H7 adalah 267, 267, 268, 268, 268, 268, 268 byte. Setelah 16 kontrol, STOP dan pengulangan mencapai 1.041 dan 1.080 byte. Database lokal 8.192 byte. Pertumbuhan arsip lengkap, overhead fisik dan indeks produksi belum terukur.
+
+### Batas analitis per RPC
+
+- Maksimum delapan akses serial. Satu admit, satu pemilihan, empat mutasi per akses dan satu jalur penahanan menghasilkan paling banyak 35 mutasi dengan observer. Konflik tak terjelaskan ditahan tanpa retry pada jalur ini.
+- Empat sampel Guardian per mutasi mencakup begin dan confirm beserta baca balik. Paling banyak 44 pemeriksaan primer mencakup 35 pembacaan awal, delapan final dan satu tambahan. Cadangan 46 pembacaan status mencakup empat saat pemilihan, lima per akses dan dua saat kegagalan.
+- Total 4 × 35 + 44 + 46 = 230. Sediakan 26 unit tambahan untuk jalur gagal dan penguncian. Setiap unit dapat memerlukan satu SELECT dan satu UPDATE RETURNING. Amplop 256 unit berarti **768 baca dan 256 tulis**, mencakup 666/222 terukur. Penghitungan mengasumsikan singleton tanpa indeks tambahan atau pemindaian dan satu pemilik per giliran. Jika koefisien atau alur berubah, ukur dan hitung ulang sebelum START. Ini cadangan rekayasa, bukan jaminan platform.
+- A tetap penolakan pintu saja. B tetap penolakan setelah mencapai objek. Cadangkan juga empat unit darurat. Hitung setiap RPC sebagai puncak meskipun penolakan terukur lebih ringan. Tiga profil pertama memasukkan E dan tidak memasukkan penolakan tambahan.
+
+| RPC | Baca DO | Tulis DO | Baca gabungan 3Q | Tulis gabungan |
+|---|---|---|---|---|
+| 32 | 24576 | 8192 | 27120 | 8388 |
+| 40 | 30720 | 10240 | 34008 | 10484 |
+| 76 | 58368 | 19456 | 144768 | 26656 |
+| 77 | 59136 | 19712 | 145536 | 26912 |
+
+Stres B=1 menyisakan **3.854.464 baca dan 53.088 tulis gabungan** per UTC untuk semua beban lain termasuk PKI v2. Dengan pemisahan meter yang terbukti tetap periksa batas masing-masing, termasuk 72.800 tulis D1 lain. Batas RPC, durasi, CPU, ingest, Worker serta storage tetap mengikuti perhitungan FIX-06 di atas. Tidak ada perubahan sumber daya akun.
+
+### Deklarasi START
+
+Angka arrivals mewakili kapasitas kedatangan terikat. H1–H7 harus dapat menampung paling sedikit 28 slot, H0/H8 sedikitnya 16 kontrol + 4 darurat. Plafon 56, tail maksimum satu. Cadangan biaya tetap memakai stres penuh pada sembilan tanggal. Ukuran basis khusus yang sedang dipakai tidak bisa melampaui agregat D1. Semua batas lainnya tetap berlaku, termasuk proyeksi admin, ingress, durasi dalam mili-GB-s, kueri dan subrequest, logging, skrip, Cron, jumlah basis dan kelas. Keutuhan dan umur bukti tetap wajib.
+
+Batas minimum matematis berbeda dari komitmen profil. Operasi berpagar normal membutuhkan 84 atau 110 SQL D1 dalam satu tick lokal. Amplop tunggal CONTRACT mengalokasikan 128 SQL logis per tick, 128 untuk tambahan admin dan 128 KiB untuk body, sesuai batas mesin. Cadangan SQLite 16 MB mencakup pertumbuhan dan indeks, serta harus menampung 8.192 × (7 × RPC + 2 × (20+B)) byte. Worker 8 ms dan objek 250 ms adalah alokasi stres per invokasi, bukan waktu CPU minimum yang diklaim terukur. Deklarasi di bawah komitmen itu tidak membiayai profil ini. Profil alternatif perlu batas eksekusi dan bukti terpisah. Fixture memakai 50.000 tulisan D1 lain untuk menyisakan ruang pada meter gabungan. Beban riil akun, durasi terburuk, pembatalan, pembatasan kueri runtime, taraf CPU dan Rp0 tetap NOT_VERIFIED.

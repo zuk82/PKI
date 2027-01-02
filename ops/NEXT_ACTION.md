@@ -168,3 +168,9 @@ Berikutnya — serialisasi transaksi pendek, verifikasi minimum envelope dan per
 Induk 3421484e048b76bb031b71419e8cb5ab116d51ec. Antrean per Guardian membatasi satu operasi ledger dari pembacaan sampai confirm. STOP tidak menunggu antrean. SQLite 55/56/57, dua handle D1, STOP saat sync tertunda dan deklarasi yang kurang lulus 11/11. Trace sekarang memakai nama lengkap. Seluruh 17 kasus RF1 kini GREEN. Batas CPU dan ukuran adalah reservasi stres, bukan klaim konsumsi minimum fisik.
 
 Berikutnya — perluas pengukuran DO, hitung ulang anggaran dan uji regresi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## RF4 · D07-FIX-004-8E42 · Regresi dan metering Guardian lokal
+
+Induk 289b974e66f5962c5fec14c991838dcd82b97cb1. 320/320 D07, 140/140 baseline, D05, D1, SQLite objek tujuh hari, kalender dan anggaran PASS. Dua halaman 360/69 normal, 666/222 stres, 693/231 pasangan. Pembaca tabel historis semula ikut membaca baris 76 terbaru, sekarang lingkup terpisah. Stres 77 RPC menyisakan 53.088 tulis gabungan.
+
+Berikutnya — Audit silang RA01–08, perketat penguncian dan bukti jika perlu. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.

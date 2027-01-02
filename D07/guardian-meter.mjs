@@ -2,6 +2,7 @@
 // not the number of JS calls or the number of rows returned to the caller.
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
 import {readFileSync,mkdtempDisposableSync} from 'node:fs'
+import {guardianLimit} from './capacity.mjs'
 import {command} from './guardian.mjs'
 import {first,slot,schema} from './fixture.mjs'
 import {DAY,SLOT} from './baseline.mjs'
@@ -89,14 +90,28 @@ export async function sample(pages,full=false){
     assert.equal(normal.status,'PROCESSED')
     if(!full)return {pages,normal}
     const peak={...normal}, days=[normal.bytes]
+    let pair
     for(let i=1;i<196;i++){
-      const current=await run({t:slot+Math.floor(i/28)*DAY+i%28*SLOT,advance:true})
+      // Inject two simultaneous arrivals on the second day's eligible slot.
+      // Their aggregate is reported separately from single RPC samples.
+      const current=await run({t:slot+Math.floor(i/28)*DAY+i%28*SLOT,advance:true,parallel:i===29?2:1})
+      if(i===29){
+        pair=current
+        assert.deepEqual(pair.status.split(',').sort(),['IDLE','PROCESSED'])
+        continue
+      }
       assert.ok(['PROCESSED','IDLE'].includes(current.status),current.status)
       for(const k of ['reads','writes','queries','bytes','db','posts'])peak[k]=Math.max(peak[k],current[k])
       if(i%28===0)days.push(current.bytes)
     }
     assert.equal(peak.posts,7)
     assert.equal(JSON.parse((await db.prepare('SELECT body FROM d07_state').first()).body).balance,14)
+    let limit
+    for(let n=29;n<=56;n++){
+      limit=await run({t:slot+6*DAY+27*SLOT+1000*n,advance:true})
+      assert.equal(limit.status,n<56?'IDLE':'LIMIT')
+      assert.equal(limit.posts,7)
+    }
     let t=first+7*DAY
     const send=async action=>{
       const body=command({...target,action,operation:'halt',message:crypto.randomUUID(),issued:t,expires:t+60000})
@@ -113,6 +128,10 @@ export async function sample(pages,full=false){
     t+=90001
     const repeat=await send('STOP')
     assert.equal(repeat.status,'CUT_CONFIRMED')
-    return {pages,normal,peak,days,deny,stop,repeat}
+    for(const result of [peak,limit,deny,stop,repeat,pair]){
+      const factor=result===pair?2:1
+      assert.ok(result.reads<=factor*guardianLimit.reads && result.writes<=factor*guardianLimit.writes)
+    }
+    return {pages,normal,peak,days,pair,limit,deny,stop,repeat}
   }finally{await mf.dispose()}
 }

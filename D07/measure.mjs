@@ -1,4 +1,5 @@
 // Local query counter. No live bindings. Exclude schema, start and measurement reads.
+import {sample} from './guardian-meter.mjs'
 import assert from 'node:assert/strict'
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
 import {DatabaseSync} from 'node:sqlite'
@@ -57,3 +58,5 @@ try {
     journalDB?.close()
   }
 } finally { await mf.dispose() }
+
+for(const pages of [1,2])console.log(JSON.stringify(await sample(pages,true)))

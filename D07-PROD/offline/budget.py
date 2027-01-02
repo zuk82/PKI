@@ -63,7 +63,7 @@ for args in [(True,True),(True,False),(False,True)]:scenario(*args)
 print('STOP checks OK, D1 calls 0')
 
 # Validate the new platform charges independently of the JS implementation.
-rows=b.split('## FIX-05 dan FIX-06')[1].split('|---|')[-1].split('\n\n')[0].splitlines()[1:]
+rows=b.split('## FIX-05 dan FIX-06')[1].split('## FIX-004')[0].split('|---|')[-1].split('\n\n')[0].splitlines()[1:]
 assert len(rows)==4
 for line,(a,denied) in zip(rows,[(0,0),(1,0),(0,1),(1,1)]):
  worker=76+a+denied
@@ -78,3 +78,17 @@ evaluated=re.findall(r'^\| ([ASPOV]\d\d) \| (PASS|FAIL|PARTIAL|NOT_VERIFIED|NOT_
 assert len(ids)==len(set(ids))==len(evaluated)==52 and sorted(ids)==sorted(k for k,v in evaluated)
 from collections import Counter
 print('LOCAL_ONLY',len(ids),Counter(v for k,v in evaluated))
+
+# FIX-004. Historical sections above remain reproducible at their old assumptions.
+import json,subprocess
+active=b.split('## FIX-004 · RA03')[1].split('| RPC | Baca DO |')[1].split('\n\n')[0].splitlines()[2:]
+assert len(active)==4
+for line,(rpc,q,w) in zip(active,[(32,212,98),(40,274,122),(76,7200,3600),(77,7200,3600)]):
+ reads,writes=rpc*768,rpc*256
+ assert list(map(int,line.split('|')[1:-1]))==[rpc,reads,writes,12*q+reads,2*w+writes]
+js="import {stress} from './D07/capacity.mjs';console.log(JSON.stringify([stress(0,0),stress(1,1)]))"
+for cost in json.loads(subprocess.check_output(['node','--input-type=module','-e',js])):
+ rpc=cost['rpc']
+ assert cost['reads']==rpc*768 and cost['writes']==rpc*256
+ assert cost['combinedRead']==86400+rpc*768 and cost['combinedWrite']==7200+rpc*256
+ print('FIX-004',rpc,'remaining combined',4000000-cost['combinedRead'],80000-cost['combinedWrite'])
