@@ -25,3 +25,7 @@ Kode dan log bawaan yang diwarisi cabang ini mengikuti kandidat. Log RC2 bukan b
 [Implementasi D01](records/D01.md) → [Audit D02](records/D02.md) → [Rekonsiliasi D03](records/D03.md) → [Perbaikan D04](records/D04.md) → [Kesiapan dan hambatan D05](records/D05.md).
 
 [Kode dan bukti pada muse-daily](https://github.com/zuk82/PKI/tree/f9391b31015182febc43cc9a1be33537fa4014c9). D05 diterima lokal. OFF dan Cron kosong menggambarkan paket persiapan. Keputusan R1 tetap.
+
+## Roadmap setelah evaluasi D07
+
+[SQ-01 · Social Quest Adapter](records/SQ-01.md) · Arah disetujui Owner. MUSE direncanakan memakai kembali izin akun yang sah untuk tugas sosial NFT Ink dan testnet. Implementasi dan aktivasi masih ditunda. [Keputusan awal](https://github.com/zuk82/PKI/commit/4bd6691541a597decb7d394aa62e0eaba074e4a2).
