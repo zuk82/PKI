@@ -43,3 +43,4 @@ RF6-clean	0226d1d35d3f0b7153742ac6bd4714285561f516	LOCAL_ONLY	324 D07 PASS + 140
 RF7	0226d1d35d3f0b7153742ac6bd4714285561f516	LOCAL_ONLY	READY FOR INDEPENDENT RE-AUDIT	-	-	ops/D07-PROD-FIX-004.md
 FI1	10c790918bb3cf79d74bbc165950564b51adfb98	LOCAL_ONLY	Baseline RF7 dan reproduksi RED	-	-	D07/integrity.test.mjs
 FI2	26eb101812228de9fb42ef4419761f78a07234fc	LOCAL_ONLY	Intégritas numerik dan batas waktu	-	-	D07/integrity.test.mjs
+FI3	b0230bedac3ac4c10c4cb846f89dc4c97c27e22d	LOCAL_ONLY	Rekonsiliasi historis dan laporan	-	-	D07/evidence.mjs

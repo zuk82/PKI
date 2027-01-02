@@ -219,3 +219,89 @@ test('RF-A03 invalid clock before transport and terminal STOP',async()=>{
   assert.equal(x.count('checkin'),0)
   assert.ok(s.effect)
 })
+
+import {historicalReport,dispute} from './evidence.mjs'
+test('RF-B01 incomplete history, outage and balance changes are distinct',async()=>{
+  for(const mode of ['more','nonfinal','timeout','balance']){
+    const e=await setup(),x=e.x
+    await x.tick(slot)
+    const original=(await x.read()).tasks[0]
+    if(mode==='balance')x.balance=0
+    else x.reply=(q,reply)=>{
+      if(q.op!=='history')return
+      if(mode==='timeout')throw Error('timeout')
+      return reply({rows:[],more:mode==='more',final:mode!=='nonfinal'})
+    }
+    e.now=slot+DAY+SLOT
+    await x.tick(e.now)
+    e.restart()
+    const r=await currentReport(x.store,e.now)
+    assert.deepEqual((await x.read()).tasks[0],original)
+    assert.equal(r.verifiedPoints,2)
+    assert.equal(r.providerFreshness,'NOT_VERIFIED')
+    assert.equal(r.rows[0].observedAt,slot)
+    assert.deepEqual(r.lastBalance,mode==='balance'?{value:0,at:e.now}:{value:2,at:slot})
+    assert.equal(r.lastHistoryAt,mode==='timeout'?slot:e.now)
+    assert.equal(r.rows[0].recheck?.reason,mode==='balance'?'BALANCE_CHANGE':mode==='timeout'?undefined:'INCOMPLETE')
+    assert.equal(x.count('checkin'),1)
+  }
+})
+test('RF-B01 targeted contradiction and repeated formal correction survive restart',async()=>{
+  const e=await setup(),x=e.x
+  await x.tick(slot)
+  await x.tick(e.now=slot+DAY+SLOT)
+  const original=await x.read()
+  x.rows[1].time++
+  await x.tick(e.now=slot+2*DAY+2*SLOT)
+  e.restart()
+  let r=await currentReport(x.store,e.now)
+  assert.equal(r.verifiedPoints,2)
+  assert.deepEqual(r.rows.slice(0,2).map(t=>t.result),['REVIEW','MATCH'])
+  assert.equal(r.rows[0].recheck.at,e.now)
+  assert.equal(r.rows[0].recordedPoints,2)
+  assert.deepEqual((await x.read()).tasks[0],original.tasks[0])
+  const proof={authenticated:true,reviewed:true,tx:original.tasks[0].tx,run:'demo'}
+  await dispute(x.store,proof)
+  const stamp=e.j.read().ledger
+  await dispute(x.store,proof)
+  e.restart()
+  r=await currentReport(x.store,e.now)
+  assert.deepEqual(r.stamp,stamp)
+  assert.equal(r.rows[0].correction.reason,'DISPUTED')
+  assert.equal(r.verifiedPoints,2)
+  assert.equal(x.count('checkin'),2)
+})
+test('RF-B02 archive is read-only and pinned across STOP and restart',async()=>{
+  for(const days of [0,7]){
+    const e=await setup(),x=e.x
+    if(days)await week(x)
+    e.now=days?x.now:slot
+    assert.equal((await historicalReport(x.store,e.now)).verifiedPoints,null)
+    assert.equal((await currentReport(x.store,e.now)).verifiedPoints,days*2)
+    assert.equal((await e.send('STOP')).status,'CUT_CONFIRMED')
+    const calls=x.calls.length,prior=e.j.read()
+    e.restart()
+    const r=await historicalReport(x.store,e.now+DAY)
+    assert.equal(r.freshness,'HISTORICAL')
+    assert.equal(r.verifiedPoints,days*2)
+    assert.deepEqual(r.stamp,prior.ledger)
+    assert.deepEqual(e.j.read(),prior)
+    await x.tick(slot)
+    assert.equal(x.calls.length,calls)
+    assert.ok(e.guard.status().stopped)
+  }
+})
+test('RF-B02 archive rejects tampered witness, incomplete intent or gap',async()=>{
+  for(const change of [j=>j.ledger.digest='0'.repeat(64),j=>j.ledger.revision++,
+    j=>j.ledger.generation='other',j=>j.pending=true,j=>j.gap='READ']){
+    const e=await setup()
+    await e.x.tick(slot)
+    await e.send('STOP')
+    const j=e.j.read()
+    change(j)
+    e.j.write(j)
+    e.restart()
+    assert.equal((await historicalReport(e.x.store,slot)).verifiedPoints,null)
+    assert.equal(e.guard.status().stopped,true)
+  }
+})

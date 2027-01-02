@@ -204,3 +204,9 @@ Berikutnya — Perbaiki bentuk numerik, kalender dan waktu terminal. LOCAL_ONLY,
 Induk 26eb101812228de9fb42ef4419761f78a07234fc. RF-A01–03 PASS 12/12, termasuk Miniflare/D1 dengan Guardian, profil satu dan dua halaman, 33 menit ±1 ms pada kondisi uji, Infinity dan STOP. Parser memakai token sumber JSON. START CONTRACT memerlukan batas pencatatan eksplisit. RF-B masih RED.
 
 Berikutnya — Pisahkan bukti historis, pembacaan sesudah STOP, angka tidak diketahui dan proyeksi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## FI3 · D07-FIX-005-4C91 · Rekonsiliasi historis dan laporan
+
+Induk b0230bedac3ac4c10c4cb846f89dc4c97c27e22d. 9/9 RF-B PASS. Temuan baru diikat pada akses yang mengamatinya. Pembacaan primer tanpa bukti menghasilkan null. historicalReport membaca arsip CUT dengan revision, digest dan generation tanpa hak bisnis. points hanya kredit, projectedPoints terpisah untuk M11. Ubah dua ekspektasi tanpa saksi dan uji DL-05 proyeksi, tetap periksa nol kredit.
+
+Berikutnya — Uji regresi lengkap dan meter D1 serta DO lokal. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.

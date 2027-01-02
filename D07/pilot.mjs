@@ -1,7 +1,7 @@
 import {admission} from './calendar.mjs'
 import {productionCapacity,simulationCapacity} from './capacity.mjs'
 import {validProof,claim,close,fence} from './core.mjs'
-import {DAY,HOUR,SLOT,validate,delta,credit,verifyAnchor} from './baseline.mjs'
+import {DAY,HOUR,SLOT,validate,delta,credit,verifyAnchor,anchorMatches} from './baseline.mjs'
 
 const dayOf=t=>Math.floor(t/DAY)*DAY
 const safe=n=>Number.isSafeInteger(n)&&n>=0
@@ -117,7 +117,7 @@ export function simulator(store,control,readClock,respond,hook=()=>{}) {
   async function resume(proof) {
     return store.change(s=>{
       const now=sample(), t=pending(s)
-      if(!safe(now)||(t&&!validReady(s,t)) || !safe(s.wait) || s.pilot!=='PAUSED'||s.blocks.includes('STOP')||s.effect&&!t ||
+      if(!safe(now)||s.blocks.includes('CONTRADICTION')||(t&&!validReady(s,t)) || !safe(s.wait) || s.pilot!=='PAUSED'||s.blocks.includes('STOP')||s.effect&&!t ||
         proof?.authenticated!==true||proof.subject!==s.subject||proof.release!==s.release||proof.version!==s.version||proof.owner!==true||proof.review!==true||proof.run!==s.run||proof.epoch!==s.epoch||
         proof.official!==true||proof.drained!==true||proof.coverage!==true||
         proof.expires<=now||!safe(proof.expires)||!safe(proof.wait)||
@@ -393,10 +393,19 @@ export function simulator(store,control,readClock,respond,hook=()=>{}) {
             settle(s,now)
           } else {
             finish(s,t,data,key,now)
+            // Preserve the receipt and the reason for the veto in one CAS.
+            // Do not replace the original credit or silently clear X.
+            if(a.findings?.length){
+              s.open=key
+              const conflict=a.findings.some(f=>['CHANGED','MISSING_FINAL'].includes(f.reason))
+              hold(s,conflict?'CONTRADICTION':'RECHECK')
+              return 'HELD'
+            }
             if(post && s.owner===null)return 'YIELD'
           }
           return true
         })
+        if(sealed==='HELD')throw Error('evidence recheck')
         if(retry || sealed==='YIELD') return null
         return data
       }
@@ -418,6 +427,26 @@ export function simulator(store,control,readClock,respond,hook=()=>{}) {
             a.more=data.more
             a.head=data.rows[0]??null
             const row=data.rows.find(r=>r.id===job.anchor)
+            // Validate the ordered prefix independently before using absence
+            // as evidence. Never infer removal from a timeout or partial tail.
+            const prefix=rows.concat(data.rows)
+            const prior=s.tasks.filter(v=>v.tx)
+            if(prior.length){
+              delta(prefix,null,data.more,null)
+              const complete=final && data.final
+              const findings=[]
+              for(const previous of prior){
+                const seen=data.rows.find(r=>r.id===previous.tx)
+                if(seen && !anchorMatches(seen,previous.observation))
+                  findings.push({tx:previous.tx,reason:complete?'CHANGED':'INCOMPLETE',row:seen})
+              }
+              if(!row && job.anchor && (!data.more||i===job.pages))
+                findings.push({tx:job.anchor,reason:complete&&!data.more?'MISSING_FINAL':'INCOMPLETE'})
+              if(findings.length){
+                a.findings=findings
+                return
+              }
+            }
             if(row)check(verifyAnchor(row,s),'ANCHOR')
             // Include page boundaries. Keep rows stable across CAS retries and
             // pin a minimal C1 anchor only after the whole prefix passes.
@@ -434,6 +463,10 @@ export function simulator(store,control,readClock,respond,hook=()=>{}) {
           const balance=s.access[key]
           balance.value=v.balance
           if(phase==='B'){
+            if(v.balance!==job.balance && job.anchor){
+              balance.findings=[{tx:job.anchor,reason:'BALANCE_CHANGE',expected:job.balance}]
+              return
+            }
             check(final && !changes.length && v.balance===job.balance)
             t.before=v.balance
             t.beforeKey=key

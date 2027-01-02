@@ -33,7 +33,9 @@ export function journal(sql,sync) {
         cut:null,gap:null,pending:false,day:-1,used:{},messages:[],time:0}))
     },
     read(){
-      const s=JSON.parse(sql('SELECT body FROM control WHERE id=1')[0].body)
+      const body=sql('SELECT body FROM control WHERE id=1')[0].body
+      const s=JSON.parse(body)
+      if(JSON.stringify(s)!==body)throw Error('noncanonical journal')
       if(!stamp(s.ledger)||!id(s.run)||!id(s.target)||!number(s.version)||!number(s.epoch)||
         !number(s.time)||!Number.isInteger(s.day)||!Array.isArray(s.messages)||
         !s.messages.every(id)||new Set(s.messages).size!==s.messages.length||
@@ -165,6 +167,12 @@ export function guardian(db,key,clock,binding){
       tail=result.then(()=>{},()=>{})
       return result
     },
+    // Read-only after cut. Never produces a business permit or changes time.
+    archive(view){
+      const s=snapshot()
+      if(!s.cut || s.pending || s.gap || unsaved || !same(s.ledger,view))throw Error('archive unavailable')
+      return s.cut.at
+    },
     reconcile(view){
       try{
         const s=timed()
@@ -248,8 +256,9 @@ export function witness(getGuard,generation){
       })
     },
     fault:()=>getGuard().interrupt('PRIMARY'),
-    async verified(row,project){
+    async verified(row,project,archive){
       const stamp=await view(row)
+      if(archive===true)return project(row.state,stamp,getGuard().archive(stamp))
       if(!getGuard().reconcile(stamp))throw Error('unverified ledger')
       return project(row.state,stamp)
     },

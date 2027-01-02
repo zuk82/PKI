@@ -234,11 +234,11 @@ test('RA05 primary read requires witness, integrity and independent freshness',a
   const x=contractFixture()
   await x.start()
   await x.tick(slot)
-  assert.equal((await currentReport(x.store,slot)).verifiedPoints,0)
+  assert.equal((await currentReport(x.store,slot)).verifiedPoints,null)
   const wrong=e.j.read()
   wrong.ledger.digest='0'.repeat(64)
   e.j.write(wrong)
-  assert.equal((await currentReport(e.x.store,slot)).verifiedPoints,0)
+  assert.equal((await currentReport(e.x.store,slot)).verifiedPoints,null)
   assert.equal(e.j.read().gap,'LEDGER')
 })
 

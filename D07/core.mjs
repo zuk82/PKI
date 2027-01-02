@@ -6,7 +6,12 @@ export function ledger(db,observer) {
   async function primaryRow() {
     try{
       const row=await primary().prepare('SELECT revision,body FROM d07_state WHERE singleton=1').first()
-      return row ? {version:row.revision, state:JSON.parse(row.body)} : {version:0,state:{}}
+      if(!row)return {version:0,state:{}}
+      const state=JSON.parse(row.body)
+      // The singleton writer emits canonical JSON. Do not hash a rounded
+      // or duplicate-key reconstruction of a different primary body.
+      if(JSON.stringify(state)!==row.body)throw Error('noncanonical ledger')
+      return {version:row.revision,state}
     }catch(error){
       observer?.fault()
       throw error
@@ -27,9 +32,9 @@ export function ledger(db,observer) {
   }
   const port={
     read,
-    async verifiedRead(project){
+    async verifiedRead(project,archive=false){
       if(!observer)throw Error('no journal')
-      return observer.verified(await primaryRow(),project)
+      return observer.verified(await primaryRow(),project,archive)
     },
     async admit(day,release){
       // A new arrival must not race a chain of owner CAS writes for its number.

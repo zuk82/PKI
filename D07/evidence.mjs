@@ -44,7 +44,7 @@ export function dispute(store,proof){
     if(proof?.authenticated!==true || proof.reviewed!==true || proof.run!==s.run || !s.run)return
     const task=s.tasks.find(t=>t.tx && t.tx===proof.tx)
     if(!task||task.correction)return
-    task.correction={previous:task.result,reason:'DISPUTED'}
+    task.correction={previous:task.result,previousPoints:task.points,reason:'DISPUTED'}
     task.result='REVIEW'
     task.points=0
     s.effect??=task.id
@@ -175,19 +175,31 @@ function supported(s,t,now,index) {
   return credit(proof,[tx],t.observed,true,source.at,[])===t.result &&
     proof.attribution===t.attribution && proof.tx===t.tx
 }
-export function report(s,now,witness={},profile=s?.profile){
-  if(!Array.isArray(s?.tasks)||s.tasks.length!==7||Array.from(s.tasks).some(t=>!t)||
+const unavailable=()=>({status:'NOT_VERIFIED',freshness:'NOT_VERIFIED',providerFreshness:'NOT_VERIFIED',
+  points:null,verifiedPoints:null,projectedPoints:null,lastBalance:null})
+export function report(s,now,witness={},profile=s?.profile,archive=false){
+  if(!time(now)||!Array.isArray(s?.tasks)||s.tasks.length!==7||Array.from(s.tasks).some(t=>!t)||
     !s.access||!Array.isArray(s.used)||!Array.isArray(s.seen))
-    return {status:'NOT_VERIFIED',verifiedPoints:0,points:0}
+    return unavailable()
   const access=Object.values(s.access)
   const intact=consistent(s,access)
+  const observations=access.filter(a=>a?.state==='SEALED'&&a.status===200).sort((a,b)=>a.seq-b.seq)
+  const balance=observations.findLast(a=>a.op==='balance')
+  const history=observations.findLast(a=>a.op==='history')
+  const checks=new Map()
+  for(const a of observations)for(const f of a.findings??[]){
+    const review={reason:f.reason,tx:f.tx,at:a.at,seq:a.seq}
+    if(f.reason==='BALANCE_CHANGE')Object.assign(review,{expected:f.expected,observed:a.value})
+    checks.set(f.tx,review)
+  }
   const results={}, attribution={direct:0,consistent:0,limited:0}
   const used=new Set()
   const legacy=profile==='M11' && s.profile==='M11'
   let points=0,assisted=0,autonomous=0,assistedSuccess=0,projected=0
   const rows=s.tasks.map((t,index)=>{
     let result=t.result
-    if(t.phase!=='CLOSED' && !s.owner && now>=s.end)
+    const recheck=checks.get(t.tx)??null
+    if(!archive && t.phase!=='CLOSED' && !s.owner && now>=s.end)
       result=t.attempt==='NONE'?'MISSED':'REVIEW'
     if(t.assisted)assisted++
     const limited=t.attribution==='limited'
@@ -198,6 +210,7 @@ export function report(s,now,witness={},profile=s?.profile){
     }else if(['MATCH','RECOVERED'].includes(result)){
       if(!intact||!t.tx||used.has(t.tx)||!s.seen.includes(t.tx)||t.points!==2||
         !['direct','consistent'].includes(t.attribution) || !supported(s,t,now,index)) result='NOT_VERIFIED'
+      else if(['CHANGED','MISSING_FINAL'].includes(recheck?.reason))result='REVIEW'
       else{
         used.add(t.tx)
         points+=t.points
@@ -207,7 +220,11 @@ export function report(s,now,witness={},profile=s?.profile){
       }
     }
     results[result]=(results[result]??0)+1
-    return {day:t.day,result,assisted:!!t.assisted,
+    return {day:t.day,result,assisted:!!t.assisted,tx:t.tx??null,
+      historicalResult:t.correction?.previous??t.result,recordedPoints:t.correction?.previousPoints??t.points??null,
+      correction:t.correction??null,recheck,observedAt:t.observedAt??null,
+      balanceAt:s.access[t.balanceKey]?.at??null,
+      recordingExceeded:t.recordingExceeded===true,
       observedBalance:t.observed??null,observedDelta:t.observed===undefined?null:t.observed-t.before,
       verifiedPoints:['MATCH','RECOVERED'].includes(result)?2:0,
       attribution:limited?'limited':['MATCH','RECOVERED'].includes(result)?t.attribution:'NOT_VERIFIED'}
@@ -220,7 +237,9 @@ export function report(s,now,witness={},profile=s?.profile){
     pendingClosure:now>=s.end&&!['STOPPED','COMPLETED'].includes(s.pilot),
     verifiedByAttribution:{direct:2*attribution.direct,consistent:2*attribution.consistent,limited:0},
     rows,results,attribution,profile:legacy?'M11_PROJECTION':'CONTRACT',
-    points:points+projected,verifiedPoints:points,credited:used.size,assisted,assistedSuccess,denominator:7,
+    lastBalance:balance?{value:balance.value,at:balance.at}:null,
+    lastHistoryAt:history?.at??null,providerFreshness:'NOT_VERIFIED',
+    points,projectedPoints:legacy?projected:null,verifiedPoints:points,credited:used.size,assisted,assistedSuccess,denominator:7,
     pcb09:witness.run===s.run && witness.assistanceComplete===true?autonomous:blank,
     debit:{post:posts,get:access.length-posts},calls:count('calls'),traffic:count('traffic'),
     receipts:count('receipts'),cpu:blank,cost:blank,withdrawable:blank}
@@ -228,14 +247,17 @@ export function report(s,now,witness={},profile=s?.profile){
 
 // The host supplies the pinned ledger, never a caller-provided snapshot.
 // Freshness covers this primary read and journal check only.
-export async function currentReport(store,now,witness={}){
-  const unknown={status:'NOT_VERIFIED',freshness:'NOT_VERIFIED',verifiedPoints:0,points:0}
+async function readReport(store,now,witness,archive){
   try{
-    return await store.verifiedRead((state,stamp)=>{
-      if(state.profile!=='CONTRACT'||!time(now))return unknown
-      const result=report(state,now,witness)
-      if(result.status==='NOT_VERIFIED'||result.results.NOT_VERIFIED)return unknown
+    return await store.verifiedRead((state,stamp,cutAt)=>{
+      if(state.profile!=='CONTRACT'||!time(now)||!stamp ||
+         (archive && (!time(cutAt)||cutAt>now)))return unavailable()
+      const result=report(state,archive?cutAt:now,witness,'CONTRACT',archive)
+      if(result.status==='NOT_VERIFIED'||result.results.NOT_VERIFIED)return unavailable()
+      if(archive)return {...result,stamp,cutAt,source:'CUT_ARCHIVE',freshness:'HISTORICAL',stopped:true}
       return {...result,stamp,source:'GUARDED_PRIMARY',freshness:'AT_READ'}
-    })
-  }catch{return unknown}
+    },archive)
+  }catch{return unavailable()}
 }
+export const currentReport=(store,now,witness={})=>readReport(store,now,witness,false)
+export const historicalReport=(store,now,witness={})=>readReport(store,now,witness,true)
