@@ -1,26 +1,43 @@
 // One atomic versioned aggregate in the dedicated database. Mutators are
 // synchronous and pure with respect to external effects. Never retry a write
 // whose acknowledgement was lost.
-export function ledger(db) {
+export function ledger(db,observer) {
   const primary = () => db.withSession('first-primary')
-  async function read() {
+  async function primaryRow() {
     const row = await primary().prepare('SELECT revision,body FROM d07_state WHERE singleton=1').first()
     return row ? {version:row.revision, state:JSON.parse(row.body)} : {version:0,state:{}}
+  }
+  async function read(){
+    const row=await primaryRow()
+    if(observer && !await observer.check(row))throw Error('ledger mismatch')
+    return row
+  }
+  async function begin(row){
+    if(!await observer.begin(row))throw Error('no intent')
+  }
+  async function confirm(version,body){
+    const row=await primaryRow()
+    if(row.version!==version+1 || (body && JSON.stringify(row.state)!==body) ||
+       !await observer.confirm(row))throw Error('uncertain commit')
   }
   return {
     read,
     async admit(day,release){
       // A new arrival must not race a chain of owner CAS writes for its number.
       const path='$.daily.'+JSON.stringify(String(day))
+      const prior=observer?await read():null
+      if(observer)await begin(prior)
       const result=await primary().prepare(`
         UPDATE d07_state SET revision=revision+1,
           body=json_set(json_insert(body,?,json('{"g":0,"p":0,"slots":[]}')),
                         ?,coalesce(json_extract(body,?),0)+1)
         WHERE singleton=1 AND json_extract(body,'$.run')=?
           AND json_extract(body,'$.first')=? AND json_extract(body,'$.release')=?
+          ${observer?'AND revision=?':''}
         RETURNING json_extract(body,?) AS n
       `).bind(path, path+'.n',path+'.n',
-               release.run,release.first,release.release,path+'.n').first()
+               release.run,release.first,release.release,...(observer?[prior.version]:[]),path+'.n').first()
+      if(observer)await confirm(prior.version)
       return result?.n
     },
     async change(fn) {
@@ -33,12 +50,17 @@ export function ledger(db) {
         // An idle participant has no write to race with the active owner.
         if(body===before && result?.exit==='IDLE')return result
         if (new TextEncoder().encode(body).length>1500000) throw Error('storage')
+        if(observer)await begin({version,state:JSON.parse(before)})
         const statement=version===0 ?
           primary().prepare('INSERT OR IGNORE INTO d07_state VALUES(1,1,?)').bind(body) :
           primary().prepare('UPDATE d07_state SET revision=revision+1,body=? WHERE singleton=1 AND revision=?').bind(body,version)
         const ack=await statement.run()
         if (ack.success!==true || ![0,1].includes(ack.meta.changes)) throw Error('unknown commit')
-        if (ack.meta.changes===1) return result
+        if (ack.meta.changes===1) {
+          if(observer)await confirm(version,body)
+          return result
+        }
+        if(observer)throw Error('unexplained conflict')
       }
       throw Error('contention')
     }

@@ -7,15 +7,15 @@ import {DAY,HOUR} from './baseline.mjs'
 export const schema=readFileSync(new URL('schema.sql',import.meta.url),'utf8')
 export const first=Date.UTC(2030,0,1)
 export const slot=first+4*HOUR
-export function local() {
+export function local(observer) {
   const db=new DatabaseSync(':memory:')
   db.exec(schema)
   return ledger({withSession:()=>({prepare(sql){
     const q=db.prepare(sql)
     return {first:()=>q.get(),bind:(...args)=>({first:()=>q.get(...args),run:()=>({success:true,meta:q.run(...args)})})}
-  }})})
+  }})},observer)
 }
-export function fixture(store=local()){
+export function fixture(store=local(),guard){
   const plan={mode:'SYNTHETIC',profile:'M11',run:'demo',subject:'sample',release:'offline',version:8,
     first,pages:1,anchor:null,balance:0,finalDelay:0,last:0,approved:true,c1Final:true,
     oldOff:true,exclusive:true,terms:true,resetUTC:true,archives:true,independentCut:true,
@@ -25,9 +25,14 @@ export function fixture(store=local()){
     stopped:false,live:true,continuous:true,capacity:true,safeClock:true,missing:0,expires:first+8*DAY}
   const x={plan,health,store,now:first-1000,calls:[],rows:[],balance:0,events:[]}
   const retired=new Set()
-  const control={status:()=>health,retired:run=>retired.has(run),
+  const status=()=>{
+    if(!guard)return health
+    const view=guard.status()
+    return {...health,stopped:health.stopped||view.stopped,continuous:health.continuous&&view.continuous}
+  }
+  const control={status,retired:run=>retired.has(run),
     retire(run){retired.add(run);return true},cut(run){
-    if(run===health.run) {health.stopped=true;x.events.push(['cut',x.now])}
+    if(run===health.run && !health.stopped) {guard?.interrupt('CONTROL');health.stopped=true;x.events.push(['cut',x.now])}
   },authorize(req){
     x.events.push([req.stage,req.key,x.now])
     return {...req,authenticated:true,complete:health.continuous,allowed:health.live&&!health.stopped,

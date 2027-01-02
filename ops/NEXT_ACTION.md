@@ -120,3 +120,9 @@ Berikutnya — perbaiki R, kredit, gerbang dan kontrak penjaga lalu uji ulang. L
 Induk 42d2da8488bd50d8396bd157cdd6bd3c7eec7007. FIX-03/04/05/06/07. 12/12 tes reconcile dan admission lulus. Tes RED limited kini meminta proyeksi CONTRACT eksplisit karena dua tes historis DL-05 memakai proyeksi M11. Pada pengulangan awal loss.mjs asumsi 188 untuk 299 pada M11 gagal. Setelah memisahkan ekspektasi, kedua profil M11 dari PD9 memberi 196/189/188, model konservatif 196/188/188. Selisih indeks 195 pada 299 menit. Batas 72.800 hanya untuk meter terpisah terbukti.
 
 Berikutnya — implementasikan kontrak STOP persisten dan uji lokal, lalu audit dan regresi. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
+
+## PF3 · D07-PROD-FIX-3A92 · Penjaga STOP dan kontinuitas
+
+Induk 26e7722420063cf98815550612025059a65a93d6. 40/40 node --test D07/guardian.test.mjs. Awal ekspektasi penolakan pintu 1, aktual 5 termasuk empat bentuk lain. Eviction gagal karena referensi aktif, opsi persist v4 diabaikan dan proksi resi tidak sah lintas runtime. Ulang dengan dispose penuh, resourcePersistencePath v5 dan resi nilai JSON. STOP dan ID replay bertahan. Uji pengikat ledger Node ke D1 lokal terpisah dari uji kelas DO. Belum integrasi dua Worker.
+
+Berikutnya — perluas uji batas, anggaran dan matriks, audit mandiri. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 BLOCK, C1 NOT_VERIFIED.
