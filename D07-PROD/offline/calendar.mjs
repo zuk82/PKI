@@ -39,3 +39,21 @@ const cross=check({pages:1,delay:720*minute})
 assert.equal(cross.trace[0].verify,day+240*minute)
 assert.equal(check({pages:2,delay:720*minute}).why,'B_GET')
 console.log('calendar checks OK')
+
+// FIX-005. Posting and finality are offsets from the same POST.
+// For this profile the 45-minute daily shift is sustainable. The
+// following grid step (60 minutes) misses the H7 posting cutoff.
+for(const pages of [1,2]){
+  const profile={pages,delay:60*minute,lag:250000,transit:50000,immediate:false}
+  const boundary=33*minute
+  for(const offset of [-1,0,1]){
+    const result=check({...profile,recordingLag:boundary+offset})
+    assert.equal(result.result,offset>0?'BLOCK':'PASS')
+    if(offset>0)assert.equal(result.h,7)
+    else assert.equal(result.trace[6].slot,6*day+510*minute)
+  }
+  const late=check({...profile,recordingLag:60*minute})
+  assert.equal(late.h,6)
+  assert.equal(check({...profile,recordingLag:60*minute+1}).why,'INPUT')
+  console.log('RF-A02',pages,'threshold ms',boundary,'late blocked H'+late.h)
+}

@@ -210,3 +210,9 @@ Berikutnya — Pisahkan bukti historis, pembacaan sesudah STOP, angka tidak dike
 Induk b0230bedac3ac4c10c4cb846f89dc4c97c27e22d. 9/9 RF-B PASS. Temuan baru diikat pada akses yang mengamatinya. Pembacaan primer tanpa bukti menghasilkan null. historicalReport membaca arsip CUT dengan revision, digest dan generation tanpa hak bisnis. points hanya kredit, projectedPoints terpisah untuk M11. Ubah dua ekspektasi tanpa saksi dan uji DL-05 proyeksi, tetap periksa nol kredit.
 
 Berikutnya — Uji regresi lengkap dan meter D1 serta DO lokal. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## FI4 · D07-FIX-005-4C91 · Regresi, kalender dan konsumsi lokal
+
+Induk c7220101a7cbdefba29dac2478cbb2094ddb610b. 345/345 D07 dan 140/140 baseline, D05, Miniflare, SQLite DO dan anggaran PASS. Puncak D1 berpagar 84/110, ledger 28.037/34.246 byte (+17), DO puncak 666/222. Ambang pencatatan diuji pada profil tertentu. Audit awal menunjukkan riwayat lengkap tanpa H1 saat H2 ada masih mengizinkan POST ketiga, dan tick setelah CUT memutus akses arsip.
+
+Berikutnya — Koreksi kasus silang historis dan waktu, uji ulang serta ukur pembacaan arsip. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
