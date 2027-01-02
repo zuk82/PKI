@@ -71,7 +71,11 @@ function healthy(s,control,now,h=control.status()) {
 // responder. Neither the module nor the Worker has a network transport.
 export function simulator(store,control,readClock,respond,hook=()=>{}) {
   function sample(){
-    try{return readClock()}catch{return undefined}
+    try{
+      const value=readClock()
+      // UTC dates must also be representable on the ECMAScript time axis.
+      return safe(value)&&value<=8640000000000000 ? value : undefined
+    }catch{return undefined}
   }
   async function start(plan) {
     const now=sample()
@@ -109,7 +113,7 @@ export function simulator(store,control,readClock,respond,hook=()=>{}) {
     return store.change(s=>{
       if(!s.run||s.run!==run||s.pilot==='STOPPED') return
       hold(s,'STOP',true)
-      settle(s,sample())
+      if(control.status().safeClock===true)settle(s,sample())
       return true
     })
   }
@@ -440,8 +444,14 @@ export function simulator(store,control,readClock,respond,hook=()=>{}) {
                 if(seen && !anchorMatches(seen,previous.observation))
                   findings.push({tx:previous.tx,reason:complete?'CHANGED':'INCOMPLETE',row:seen})
               }
-              if(!row && job.anchor && (!data.more||i===job.pages))
-                findings.push({tx:job.anchor,reason:complete&&!data.more?'MISSING_FINAL':'INCOMPLETE'})
+              if(complete && !data.more){
+                // Only a final, complete tail supports negative evidence.
+                for(const previous of prior)
+                  if(!prefix.some(r=>r.id===previous.tx))
+                    findings.push({tx:previous.tx,reason:'MISSING_FINAL'})
+              }else if(!row && job.anchor && (!data.more||i===job.pages)){
+                findings.push({tx:job.anchor,reason:'INCOMPLETE'})
+              }
               if(findings.length){
                 a.findings=findings
                 return
@@ -515,7 +525,12 @@ export function simulator(store,control,readClock,respond,hook=()=>{}) {
       }
       return await sweep()?'PROCESSED':'DEFERRED'
     } catch (error) {
-      if(!job)control.cut(release.run)
+      // A known cut already vetoes this stale tick. Do not turn it into
+      // a new storage gap and thereby invalidate a verified archive.
+      if(!job){
+        if(!control.status().stopped)control.cut(release.run)
+        return 'HELD'
+      }
       try {
         await store.change(s=>{
           if(s.run!==release.run||s.owner!==owner)return

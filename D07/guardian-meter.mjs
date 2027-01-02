@@ -12,6 +12,7 @@ const code=`
 import {DurableObject} from 'cloudflare:workers'
 import {guardian,journal,witness} from './guardian.mjs'
 import {ledger} from './core.mjs'
+import {historicalReport} from './evidence.mjs'
 import {contractFixture} from './synthetic.mjs'
 export class Lab extends DurableObject {
   constructor(ctx,env){
@@ -44,6 +45,9 @@ export class Lab extends DurableObject {
       if(pages===2)this.x.reply=(q,reply)=>q.op==='history'?
         reply({rows:q.page===2?this.x.rows:[],more:q.page===1,final:true}):null
       status=await this.x.start()
+    }else if(action==='archive'){
+      const report=await historicalReport(this.port,t)
+      status=report.freshness+' '+report.verifiedPoints
     }else if(packet){
       status=(await this.guard.dispatch(packet)).status
     }else{
@@ -74,7 +78,7 @@ export async function sample(pages,full=false){
     bindings:{PUBLIC:[...new Uint8Array(raw)],TARGET:target},
     durableObjects:{LAB:{className:'Lab',useSQLite:true}},
     modules:[module('meter-worker.mjs',code),module('synthetic.mjs',synthetic),
-      ...['pilot','guardian','core','baseline','calendar','capacity'].map(k=>module(k+'.mjs'))],
+      ...['pilot','guardian','core','baseline','calendar','capacity','evidence'].map(k=>module(k+'.mjs'))],
     outboundService(){throw Error('offline')}
   })
   options.resourcePersistencePath=home.path
@@ -128,10 +132,12 @@ export async function sample(pages,full=false){
     t+=90001
     const repeat=await send('STOP')
     assert.equal(repeat.status,'CUT_CONFIRMED')
-    for(const result of [peak,limit,deny,stop,repeat,pair]){
+    const archive=await run({action:'archive',t})
+    assert.deepEqual([archive.status,archive.reads,archive.writes],['HISTORICAL 14',1,0])
+    for(const result of [peak,limit,deny,stop,repeat,pair,archive]){
       const factor=result===pair?2:1
       assert.ok(result.reads<=factor*guardianLimit.reads && result.writes<=factor*guardianLimit.writes)
     }
-    return {pages,normal,peak,days,pair,limit,deny,stop,repeat}
+    return {pages,normal,peak,days,pair,limit,deny,stop,repeat,archive}
   }finally{await mf.dispose()}
 }

@@ -39,3 +39,4 @@ D07	OFF	FI1 Baseline RF7 dan reproduksi RED	Perbaiki bentuk numerik, kalender da
 D07	OFF	FI2 Intégritas numerik dan batas waktu	Pisahkan bukti historis, pembacaan sesudah STOP, angka tidak diketahui dan proyeksi
 D07	OFF	FI3 Rekonsiliasi historis dan laporan	Uji regresi lengkap dan meter D1 serta DO lokal
 D07	OFF	FI4 Regresi, kalender dan konsumsi lokal	Koreksi kasus silang historis dan waktu, uji ulang serta ukur pembacaan arsip
+D07	OFF	FI5 Audit mandiri lintas bukti, jam dan CUT	Bekukan kontrak, matriks, anggaran dan bukti kandidat FI6

@@ -178,11 +178,11 @@ function supported(s,t,now,index) {
 const unavailable=()=>({status:'NOT_VERIFIED',freshness:'NOT_VERIFIED',providerFreshness:'NOT_VERIFIED',
   points:null,verifiedPoints:null,projectedPoints:null,lastBalance:null})
 export function report(s,now,witness={},profile=s?.profile,archive=false){
-  if(!time(now)||!Array.isArray(s?.tasks)||s.tasks.length!==7||Array.from(s.tasks).some(t=>!t)||
+  if(!time(now)||now>8640000000000000||!Array.isArray(s?.tasks)||s.tasks.length!==7||Array.from(s.tasks).some(t=>!t)||
     !s.access||!Array.isArray(s.used)||!Array.isArray(s.seen))
     return unavailable()
   const access=Object.values(s.access)
-  const intact=consistent(s,access)
+  const intact=consistent(s,access) && !access.some(a=>a?.at>now)
   const observations=access.filter(a=>a?.state==='SEALED'&&a.status===200).sort((a,b)=>a.seq-b.seq)
   const balance=observations.findLast(a=>a.op==='balance')
   const history=observations.findLast(a=>a.op==='history')
@@ -206,7 +206,9 @@ export function report(s,now,witness={},profile=s?.profile,archive=false){
     if(limited){
       result='REVIEW'
       attribution.limited++
-      if(legacy && !t.correction && t.observed===t.before+2)projected+=2
+      if(legacy && intact && !t.correction && t.final && t.observed===t.before+2 &&
+         t.observation?.id && !s.seen.includes(t.observation.id) &&
+         s.tasks.filter(v=>v.observation?.id===t.observation.id).length===1)projected+=2
     }else if(['MATCH','RECOVERED'].includes(result)){
       if(!intact||!t.tx||used.has(t.tx)||!s.seen.includes(t.tx)||t.points!==2||
         !['direct','consistent'].includes(t.attribution) || !supported(s,t,now,index)) result='NOT_VERIFIED'
@@ -237,6 +239,7 @@ export function report(s,now,witness={},profile=s?.profile,archive=false){
     pendingClosure:now>=s.end&&!['STOPPED','COMPLETED'].includes(s.pilot),
     verifiedByAttribution:{direct:2*attribution.direct,consistent:2*attribution.consistent,limited:0},
     rows,results,attribution,profile:legacy?'M11_PROJECTION':'CONTRACT',
+    calendarEvidence:s.tasks.some(t=>t.recordingExceeded===true)?'EXCEEDED':'NOT_VERIFIED',
     lastBalance:balance?{value:balance.value,at:balance.at}:null,
     lastHistoryAt:history?.at??null,providerFreshness:'NOT_VERIFIED',
     points,projectedPoints:legacy?projected:null,verifiedPoints:points,credited:used.size,assisted,assistedSuccess,denominator:7,
@@ -254,7 +257,8 @@ async function readReport(store,now,witness,archive){
          (archive && (!time(cutAt)||cutAt>now)))return unavailable()
       const result=report(state,archive?cutAt:now,witness,'CONTRACT',archive)
       if(result.status==='NOT_VERIFIED'||result.results.NOT_VERIFIED)return unavailable()
-      if(archive)return {...result,stamp,cutAt,source:'CUT_ARCHIVE',freshness:'HISTORICAL',stopped:true}
+      if(archive)return {...result,stamp,cutAt,source:'CUT_ARCHIVE',freshness:'HISTORICAL',
+        pilotAtCut:result.pilot,pilot:'STOPPED',mandate:'REVOKED',stopped:true}
       return {...result,stamp,source:'GUARDED_PRIMARY',freshness:'AT_READ'}
     },archive)
   }catch{return unavailable()}

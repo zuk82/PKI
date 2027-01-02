@@ -1,32 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {DatabaseSync} from 'node:sqlite'
-import {contractFixture,first,slot,local,fixture} from './fixture.mjs'
-import {DAY,SLOT} from './baseline.mjs'
-import {command,journal,guardian,witness} from './guardian.mjs'
-import {report,currentReport} from './evidence.mjs'
+import {contractFixture,first,slot,fixture,schema} from './fixture.mjs'
+import {DAY,SLOT,parse,validate} from './baseline.mjs'
+import {report,currentReport,historicalReport,dispute} from './evidence.mjs'
 
-const keys=await crypto.subtle.generateKey('Ed25519',false,['sign','verify'])
-const target={target:'local',run:'demo',version:8,epoch:1}
-async function setup(make=local){
-  const sql=new DatabaseSync(':memory:')
-  const j=journal((q,...args)=>sql.prepare(q).all(...args),async()=>{})
-  const e={j,now:slot}
-  e.obs=witness(()=>e.guard,'gen')
-  j.provision({...target,ledger:await e.obs.view({version:0,state:{}})})
-  e.restart=()=>{e.guard=guardian(j,keys.publicKey,()=>e.now,target);e.x?.restart()}
-  e.restart()
-  const control={status:()=>e.guard.status(),interrupt:r=>e.guard.interrupt(r)}
-  e.x=contractFixture(make(e.obs),control)
-  assert.equal(await e.x.start(),'READY')
-  e.send=async(action='ROUTINE')=>{
-    const body=command({...target,action,operation:'op',message:crypto.randomUUID(),
-      issued:e.now,expires:e.now+60000})
-    const signature=new Uint8Array(await crypto.subtle.sign('Ed25519',keys.privateKey,new TextEncoder().encode(body)))
-    return e.guard.dispatch({body,signature})
-  }
-  return e
-}
+import {ledger} from './core.mjs'
+import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
+import {setup} from './guarded-fixture.mjs'
 const hour=3600000
 async function week(x,lag=0){
   x.hook=(stage,op)=>{
@@ -111,14 +91,12 @@ test('RF-B03 limited projection never enters points',async()=>{
     version:s.version,owner:true,review:true,official:true,drained:true,coverage:true,
     epoch:s.epoch,expires:s.end,wait:0,access:s.open,cleared:s.blocks,noHiddenVeto:true}))
   await x.tick(slot+SLOT)
-  const r=report(await x.read(),x.now)
+  const snapshot=await x.read(),r=report(snapshot,x.now)
+  snapshot.tasks[1]=structuredClone(snapshot.tasks[0])
+  assert.equal(report(snapshot,x.now).projectedPoints,0)
   assert.deepEqual([r.points,r.verifiedPoints,r.projectedPoints,r.rows[0].result],[0,0,2,'REVIEW'])
 })
 
-import {parse,validate} from './baseline.mjs'
-import {ledger} from './core.mjs'
-import {schema} from './fixture.mjs'
-import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
 
 test('RF-A01 canonical integers across provider schemas and escaped strings',()=>{
   const row={id:'tx',subject:'s',period:first,kind:'daily_login',amount:2,balance_after:2,time:slot,link:null}
@@ -190,7 +168,7 @@ test('RF-A03 invalid clocks and veto do not settle, H8 closes once',async()=>{
   await x.start()
   await x.tick(slot)
   const old=await x.store.read()
-  for(const bad of [Infinity,-Infinity,NaN,undefined,-1,first+7*DAY+0.5,2**53,slot-1]){
+  for(const bad of [Infinity,-Infinity,NaN,undefined,-1,first+7*DAY+0.5,2**53,Number.MAX_SAFE_INTEGER,slot-1]){
     x.now=bad
     await x.engine.finalize()
     assert.deepEqual(await x.store.read(),old)
@@ -220,7 +198,6 @@ test('RF-A03 invalid clock before transport and terminal STOP',async()=>{
   assert.ok(s.effect)
 })
 
-import {historicalReport,dispute} from './evidence.mjs'
 test('RF-B01 incomplete history, outage and balance changes are distinct',async()=>{
   for(const mode of ['more','nonfinal','timeout','balance']){
     const e=await setup(),x=e.x
@@ -304,4 +281,54 @@ test('RF-B02 archive rejects tampered witness, incomplete intent or gap',async()
     assert.equal((await historicalReport(e.x.store,slot)).verifiedPoints,null)
     assert.equal(e.guard.status().stopped,true)
   }
+})
+
+test('audit RF-B01 missing earlier receipt in complete history only affects its own day',async()=>{
+  const e=await setup(),x=e.x
+  await x.tick(slot)
+  await x.tick(e.now=slot+DAY+SLOT)
+  x.rows.pop()
+  await x.tick(e.now=slot+2*DAY+2*SLOT)
+  e.restart()
+  const r=await currentReport(x.store,e.now)
+  assert.equal(x.count('checkin'),2)
+  assert.deepEqual(r.rows.slice(0,2).map(t=>t.result),['REVIEW','MATCH'])
+  assert.equal(r.verifiedPoints,2)
+  assert.equal(r.rows[0].recheck.reason,'MISSING_FINAL')
+  assert.equal(r.rows[1].recheck,null)
+  assert.equal((await currentReport(x.store,slot+DAY+SLOT)).verifiedPoints,null)
+})
+test('audit RF-B02 stale scheduled attempt cannot invalidate good archive',async()=>{
+  const e=await setup()
+  await e.x.tick(slot)
+  await e.send('STOP')
+  e.restart()
+  await e.x.tick(slot+SLOT)
+  const r=await historicalReport(e.x.store,slot+SLOT)
+  assert.equal(r.verifiedPoints,2)
+  assert.equal(r.stopped,true)
+  assert.equal(e.x.calls.length,6)
+})
+test('audit RF-B01 do not project contradictory observations into the past',async()=>{
+  const e=await setup()
+  await e.x.tick(slot)
+  e.x.balance=0
+  await e.x.tick(e.now=slot+DAY+SLOT)
+  const s=await e.x.read()
+  assert.equal((await currentReport(e.x.store,slot)).verifiedPoints,null)
+  const r=report(s,e.now)
+  assert.equal(r.verifiedPoints,2)
+  assert.equal(r.lastBalance.value,0)
+  assert.equal(r.rows[0].recheck.reason,'BALANCE_CHANGE')
+})
+test('audit RF-A02 late provider evidence remains factual without claiming schedule coverage',async()=>{
+  const x=contractFixture()
+  x.plan.finalDelay=hour
+  assert.equal(await x.start(),'READY')
+  const results=await week(x,hour)
+  assert.equal(results[5],'MISSED')
+  assert.equal(x.count('checkin'),6)
+  const r=report(await x.read(),x.now)
+  assert.equal(r.verifiedPoints,12)
+  assert.equal(r.calendarEvidence,'EXCEEDED')
 })

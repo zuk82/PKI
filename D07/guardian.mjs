@@ -168,6 +168,7 @@ export function guardian(db,key,clock,binding){
       return result
     },
     // Read-only after cut. Never produces a business permit or changes time.
+    matchesRun:run=>run===binding.run,
     archive(view){
       const s=snapshot()
       if(!s.cut || s.pending || s.gap || unsaved || !same(s.ledger,view))throw Error('archive unavailable')
@@ -258,6 +259,7 @@ export function witness(getGuard,generation){
     fault:()=>getGuard().interrupt('PRIMARY'),
     async verified(row,project,archive){
       const stamp=await view(row)
+      if(!getGuard().matchesRun(row.state.run))throw Error('wrong run')
       if(archive===true)return project(row.state,stamp,getGuard().archive(stamp))
       if(!getGuard().reconcile(stamp))throw Error('unverified ledger')
       return project(row.state,stamp)
