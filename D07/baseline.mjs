@@ -65,7 +65,15 @@ export function verifyAnchor(row,s) {
     (c.outcome!=='MATCH'||row.period===Math.floor(c.last/DAY)*DAY)
 }
 export function delta(rows,anchor,more,prior) {
-  requireFact(new Set(rows.map(r=>r.id)).size===rows.length)
+  // Validate the entire received prefix, including the tail behind the anchor.
+  // No trusted tie-breaker exists. Never sort away a provider contradiction.
+  const ids=new Set()
+  let previous=Infinity
+  for(const row of rows) {
+    requireFact(integer(row.time) && row.time<previous && !ids.has(row.id))
+    previous=row.time
+    ids.add(row.id)
+  }
   const index=rows.findIndex(r=>r.id===anchor)
   if(index>=0) {
     requireFact(prior && anchorMatches(rows[index],prior))

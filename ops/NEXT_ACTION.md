@@ -40,3 +40,7 @@ Dev Lead dan auditor berikutnya memeriksa [hasil RED/GREEN, biaya dan batas](D07
 ## M10 · DL-06 RED
 
 WO-PKI-D07-FIX-002 · D07-FIX-6C21. HEAD awal remote M9 d0886bb3f458a16abb05abcb481ad2de8799ac26, D07 identik dengan M8 e625d0edac019645fa522e74a5cd6dffffb765ac. [Audit](https://github.com/zuk82/PKI/blob/703d51f4a39fbc54c0c80628b34112bcf50cc0ee/records/D07-REAUDIT-8B42.md). LOCAL_ONLY, CI NOT_EXECUTED. Pertama gagal SQLite B later, 2 POST kumulatif alih-alih 1. Fase R mengakui saldo 4 alih-alih menahan di 2. Dua batch RED (52 variasi dan 2 kasus C1) memberi 26 gagal. Jalankan node --test D07/history.test.mjs di M10. Berikutnya periksa semua baris sebelum memotong dan menyimpan acuan, lalu ulangi suite. OFF, D06 BLOCK.
+
+## M11 · DL-06 GREEN
+
+WO-PKI-D07-FIX-002 · D07-FIX-6C21. RED 5586d3d552dfe19366ac5f889536b5121d940e2a. baseline.mjs memeriksa waktu turun ketat dan ID unik di seluruh riwayat yang diterima. pilot.mjs memeriksa gabungan halaman sebelum mengikat acuan C1. 204 D07 termasuk 54 regresi baru dan 140 baseline lulus. D05 lulus. LOCAL_ONLY. Berikutnya fetch SHA M11, ulangi pada checkout bersih, rekam bukti dan estafet M12. D07 OFF, D06 BLOCK.

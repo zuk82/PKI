@@ -342,21 +342,20 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           if(!await access('identity'))return false
           identity=sampled
         }
-        let rows=[],changes,final=true,prior
+        let rows=[],changes,final=true
         for(let i=1;i<=job.pages;i++){
           const page=await access('history',i,(s,t,data)=>{
             const row=data.rows.find(r=>r.id===job.anchor)
-            if(row){
-              check(verifyAnchor(row,s),'ANCHOR')
-              s.anchorFact??=row
-              prior=s.anchorFact
-            }
+            if(row)check(verifyAnchor(row,s),'ANCHOR')
+            // Include page boundaries. Keep rows stable across CAS retries and
+            // pin a minimal C1 anchor only after the whole prefix passes.
+            changes=delta(rows.concat(data.rows),job.anchor,data.more,s.anchorFact??row)
+            if(row)s.anchorFact??=row
           })
           if(!page)return false
-          rows.push(...page.rows)
           final=final && page.final
-          changes=delta(rows,job.anchor,page.more,prior)
           if(changes!==null)break
+          rows.push(...page.rows)
         }
         check(changes!==null)
         return !!await access('balance',0,(s,t,v)=>{

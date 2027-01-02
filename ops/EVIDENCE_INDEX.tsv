@@ -12,3 +12,4 @@ M8a	M7+bounds	LOCAL_ONLY	9 PASS 2 FAIL debit dan asumsi SEALED	-	-	node --test D
 M8b	D07	LOCAL_ONLY	150 PASS x3 + baseline 140 PASS x3 + D05 PASS x3	-	-	lihat D07-FIX-RESULTS.md dan D07/README.md
 M9	e625d0edac019645fa522e74a5cd6dffffb765ac	LOCAL_ONLY	150 PASS + baseline 140 PASS + D05 PASS + 16 checksums	-	-	ops/D07-FIX-RESULTS.md
 M10	d0886bb3f458a16abb05abcb481ad2de8799ac26	LOCAL_ONLY	28 PASS 26 FAIL expected RED	-	-	node --test D07/history.test.mjs at M10
+M11	D07	LOCAL_ONLY	204 PASS + baseline 140 PASS + D05 PASS	-	-	D07/README.md

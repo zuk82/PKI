@@ -10,3 +10,4 @@ D07	OFF	M7 GREEN D07-FIX-8B42	batas dan kestabilan
 D07	OFF	M8 kandidat D07-FIX-8B42	verifikasi checkout remote
 D07	OFF	M9 READY FOR INDEPENDENT RE-AUDIT	Dev Lead dan Owner
 D07	OFF	M10 D07-FIX-6C21 RED	validasi urutan DL-06
+D07	OFF	M11 D07-FIX-6C21 GREEN	verifikasi checkout remote

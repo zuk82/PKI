@@ -45,3 +45,7 @@ Tes kontrak, pilot dan pemulihan dapat dijalankan tanpa Miniflare dengan memilih
 - **DL-05.** debitAt mencatat debit, authorized menandai batas bawah otorisasi, sent diambil tepat saat memanggil transport. Waktu sent disimpan saat segel atau dalam penahanan bila pemilik yang sama masih dapat menulis. Jam sintetis bersama berketelitian 1 ms. Waktu transaksi yang sama dengan sent memenuhi syarat waktu saja. Bila sent hilang, wajib ada tautan langsung ke POST dan waktu paling awal authorized. Saldo teramati tetap dilaporkan terpisah. Bukti waktu yang tidak memadai tidak memberi poin. Tidak ada asumsi sinkronisasi jam produksi.
 
 Jalankan node D07/measure.mjs untuk mengulang pengukuran D1 lokal. Perbandingan memakai skenario dan alat ukur identik. Lihat bukti FIX di ops pada checkpoint akhir. Tes fix.test.mjs dipertahankan identik sejak M6. Tes bounds.test.mjs memeriksa batas tambahan pada SQLite.
+
+## D07-FIX-6C21 · Urutan riwayat
+
+Pada fase B dan R, periksa semua baris halaman yang diterima bersama halaman sebelumnya sebelum memotong di acuan atau menyimpan fakta C1. ID harus unik dan waktu transaksi harus turun ketat. Tanpa bukti pemecah seri, dua transaksi dengan waktu sama menahan keputusan. Batas ini berlaku antartransaksi saja. Aturan waktu sent DL-05 tetap berlaku. Jangan mengurutkan ulang respons atau mengambil halaman tambahan setelah acuan ditemukan. Pada pelanggaran urutan, tahan akses X untuk rekonsiliasi. Setelah POST pertahankan efek tertunda tanpa mengakui poin. Ulangi dengan node --test D07/history.test.mjs.
