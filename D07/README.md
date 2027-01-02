@@ -44,7 +44,7 @@ Tes kontrak, pilot dan pemulihan dapat dijalankan tanpa Miniflare dengan memilih
 - **DL-04.** Baik persiapan maupun verifikasi mensyaratkan semua halaman yang dipakai final. Flag akhir tidak bisa membatalkan flag nonfinal sebelumnya. Konsistensi snapshot global penyedia nyata belum dibuktikan.
 - **DL-05.** debitAt mencatat debit, authorized menandai batas bawah otorisasi, sent diambil tepat saat memanggil transport. Waktu sent disimpan saat segel atau dalam penahanan bila pemilik yang sama masih dapat menulis. Jam sintetis bersama berketelitian 1 ms. Waktu transaksi yang sama dengan sent memenuhi syarat waktu saja. Bila sent hilang, wajib ada tautan langsung ke POST dan waktu paling awal authorized. Saldo teramati tetap dilaporkan terpisah. Bukti waktu yang tidak memadai tidak memberi poin. Tidak ada asumsi sinkronisasi jam produksi.
 
-Jalankan node D07/measure.mjs untuk mengulang pengukuran D1 lokal. Perbandingan memakai skenario dan alat ukur identik. Lihat bukti FIX di ops pada checkpoint akhir. Tes fix.test.mjs dipertahankan identik sejak M6. Tes bounds.test.mjs memeriksa batas tambahan pada SQLite.
+Jalankan node D07/measure.mjs untuk mengulang pengukuran D1 lokal. Perbandingan memakai skenario dan alat ukur identik. Lihat bukti FIX di ops pada checkpoint akhir. Perubahan semantik DL-05 untuk proyeksi M11 dijelaskan pada FIX-005. Tes bounds.test.mjs memeriksa batas tambahan pada SQLite.
 
 ## D07-FIX-6C21 · Urutan riwayat
 
@@ -54,9 +54,15 @@ Pada fase B dan R, periksa semua baris halaman yang diterima bersama halaman seb
 
 - fixture memakai M11 untuk mereproduksi kalender dan proyeksi points historis. contractFixture memakai CONTRACT dengan batas kapasitas sembilan tanggal dan profil kalender eksplisit. Keduanya SYNTHETIC. Worker dan konfigurasi OFF tetap sama. Panggilan simulator.stop lama hanya alat injeksi kendali tepercaya.
 - guardian.mjs memeriksa pesan Ed25519 tanpa D1. guardian.test.mjs menguji door, jurnal, STOP, gangguan dan restart workerd DO SQLite. Parameter observer pada ledger mengaktifkan pengikatan niat dan digest dalam skenario khusus. Tidak ada jalur HTTP ke model. Kontrak beroperasi dengan satu penulis. Konflik tak terjelaskan menutup akses.
-- Gunakan verifiedPoints untuk kredit. M11_PROJECTION dapat menampilkan dua points historis untuk limited. CONTRACT melaporkan REVIEW, E tetap, nol kredit. Lihat [aturan](../D07-PROD/D07-PROD-ARCHITECTURE.md).
+- Gunakan verifiedPoints untuk kredit. Sejak FIX-005 M11_PROJECTION memisahkan projectedPoints untuk limited. CONTRACT melaporkan REVIEW, E tetap, nol kredit. Lihat [aturan](../D07-PROD/D07-PROD-ARCHITECTURE.md).
 - Ulangi [prosedur verifikasi](../ops/D07-PROD-FIX-003.md) di checkout bersih. Pemetaan uji per kasus ada di [matriks](../D07-PROD/D07-PROD-TEST-MATRIX.md). Semua hasil LOCAL_ONLY dan biaya nyata NOT_VERIFIED.
 
 ## D07-FIX-004-8E42 · Kandidat koreksi
 
 Jalankan `node --test D07/reaudit.test.mjs` dan `node D07/measure.mjs` dari akar repositori. Alat kedua juga menjalankan Guardian DO SQLite di workerd dengan D1 lokal. [Prosedur lengkap](../ops/D07-PROD-FIX-004.md) mencakup ulang RED, kehilangan slot, anggaran dan batas bukti. Gunakan currentReport dengan port primer dan saksi untuk CONTRACT. report hanya memproyeksikan snapshot, dengan freshness NOT_VERIFIED. Lihat [kontrak](../D07-PROD/D07-PROD-ARCHITECTURE.md) dan [keselamatan](../D07-PROD/D07-PROD-SAFETY.md).
+
+## FIX-005 · Bukti dan laporan
+
+Jalankan `node --test D07/integrity.test.mjs` dan [rangkaian lengkap](../ops/D07-PROD-FIX-005.md). Runtime perlu mendukung context.source pada reviver JSON.parse. Semua angka penyedia harus berbentuk integer nonnegatif kanonis. CONTRACT memerlukan calendar.recordingLag eksplisit, dalam ms. Nilai 0 pada fixture adalah asumsi sintetis.
+
+Gunakan verifiedPoints untuk kredit yang masih didukung. points merupakan alias. projectedPoints hanya memuat tambahan simulasi M11 limited dan tidak boleh dijumlahkan ke kredit. currentReport tanpa bukti tepercaya mengembalikan null untuk poin. Setelah CUT, historicalReport dapat membaca bukti historis melalui primer terikat tanpa membuka hak bisnis. [Semantik dan batas](../D07-PROD/D07-PROD-ARCHITECTURE.md).

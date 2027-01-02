@@ -1,6 +1,6 @@
 # D07 · Kapasitas dan kelayakan Rp0
 
-**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-005-4C91.** Bagian FIX-005 dan [laporan](../ops/D07-PROD-FIX-005.md) memuat kontrak yang berlaku. Bagian PD8, FIX-003 dan FIX-004 adalah riwayat. MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
@@ -184,3 +184,9 @@ Stres B=1 menyisakan **3.854.464 baca dan 53.088 tulis gabungan** per UTC untuk 
 Angka arrivals mewakili kapasitas kedatangan terikat. H1–H7 harus dapat menampung paling sedikit 28 slot, H0/H8 sedikitnya 16 kontrol + 4 darurat. Plafon 56, tail maksimum satu. Cadangan biaya tetap memakai stres penuh pada sembilan tanggal. Ukuran basis khusus yang sedang dipakai tidak bisa melampaui agregat D1. Semua batas lainnya tetap berlaku, termasuk proyeksi admin, ingress, durasi dalam mili-GB-s, kueri dan subrequest, logging, skrip, Cron, jumlah basis dan kelas. Keutuhan dan umur bukti tetap wajib.
 
 Batas minimum matematis berbeda dari komitmen profil. Operasi berpagar normal membutuhkan 84 atau 110 SQL D1 dalam satu tick lokal. Amplop tunggal CONTRACT mengalokasikan 128 SQL logis per tick, 128 untuk tambahan admin dan 128 KiB untuk body, sesuai batas mesin. Cadangan SQLite 16 MB mencakup pertumbuhan dan indeks, serta harus menampung 8.192 × (7 × RPC + 2 × (20+B)) byte. Worker 8 ms dan objek 250 ms adalah alokasi stres per invokasi, bukan waktu CPU minimum yang diklaim terukur. Deklarasi di bawah komitmen itu tidak membiayai profil ini. Profil alternatif perlu batas eksekusi dan bukti terpisah. Fixture memakai 50.000 tulisan D1 lain untuk menyisakan ruang pada meter gabungan. Beban riil akun, durasi terburuk, pembatalan, pembatasan kueri runtime, taraf CPU dan Rp0 tetap NOT_VERIFIED.
+
+## FIX-005 · Pengukuran perubahan bukti
+
+Ulangi [measure](../D07/measure.mjs) dan [pemeriksaan](offline/budget.py). Normal 196 slot, satu dan dua halaman, D1 berpagar 84/110 SQL puncak, total 1.344/1.526. JSON 28.037/34.246 byte, masing-masing naik 17 byte dari RF6 karena batas pencatatan eksplisit. Tanpa saksi M11 57/75 SQL puncak, 777/903 total dan 26.747/32.956 byte. Temuan sengketa memakai segel yang sama. Ukuran tambahan tergantung isi bukti, batas 128 KiB tetap diperiksa saat mutasi.
+
+DO SQLite tetap 276/53 dan 360/69 baca/tulis normal, 510/170 dan 666/222 pada stres. Arsip pasca-restart memakai satu SELECT primer D1 dan satu baca SQLite tanpa tulis pada jalur sehat. Ini operasi admin opsional yang harus masuk amplop kontrol dan kueri admin. Tidak ada RPC terjadwal baru. Biaya tambahan parsing, perbandingan teks kanonis dan validasi riwayat pada CPU produksi belum diukur. Cadangan FIX-004 768/256 per RPC tetap berlaku. G6 BLOCK, Rp0 NOT_VERIFIED.

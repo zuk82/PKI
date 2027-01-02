@@ -1,6 +1,6 @@
 # D07 · Kesiapan dari simulasi ke operasi
 
-**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-005-4C91.** Bagian FIX-005 dan [laporan](../ops/D07-PROD-FIX-005.md) memuat kontrak yang berlaku. Bagian PD8, FIX-003 dan FIX-004 adalah riwayat. MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
@@ -70,3 +70,7 @@ Belum ada kontrol Termux, verifikasi resi dari kanal nyata, pemantauan gap platf
 ## FIX-004 · Hasil rekonsiliasi
 
 RA01–08 memiliki reproduksi dan koreksi lokal. [Matriks](D07-PROD-TEST-MATRIX.md) memisahkan hasil tiap kasus dari kebutuhan integrasi. Model jam sintetis belum membuktikan batas waktu CPU, latensi penerimaan stream atau kesegaran jam penyedia. Pengikatan digest mengasumsikan host tepercaya, penulis tunggal dan penyimpanan yang tidak mundur bersama. G1 dan G6 tetap BLOCK. Sebelum keputusan operasional perlu bukti izin, identitas, periode, finalitas, pencabutan, kontinuitas, kapasitas akun termasuk v2, kuota dan biaya riil. Worker tetap OFF. Tidak ada layanan atau pengawasan harian baru.
+
+## FIX-005 · Bukti yang masih dibutuhkan
+
+Format numerik dan batas pencatatan transaksi adalah syarat profil sintetis. Validasi kesesuaian wire format asli, dukungan runtime, waktu penyedia, finalitas dan semantik ekor lengkap sebelum G1. Jika riwayat dapat dipangkas tanpa penanda, ketiadaan baris tidak membuktikan pembatalan. Penjelasan perubahan saldo, izin pembacaan arsip dan asal bukti C1 memerlukan sumber resmi. CPU, penyimpanan terburuk dengan sengketa dan beban akun bersama tetap memerlukan pembuktian G6. Tidak ada migrasi otomatis snapshot lama atau aktivasi.

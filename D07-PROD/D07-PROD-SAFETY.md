@@ -1,6 +1,6 @@
 # D07 · Kendali, STOP dan pemulihan
 
-**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-005-4C91.** Bagian FIX-005 dan [laporan](../ops/D07-PROD-FIX-005.md) memuat kontrak yang berlaku. Bagian PD8, FIX-003 dan FIX-004 adalah riwayat. MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
@@ -140,3 +140,11 @@ HP diam selama pilot bukan bukti putus kanal. Gangguan yang tidak meninggalkan s
 Tidak ada pembukaan otomatis sesudah jam membaik, hari baru, restart atau D1 pulih. Penghapusan larangan mensyaratkan rekonsiliasi terpisah atas riwayat, versi, jam, penulis yang sudah berhenti dan semua veto. Tidak ada API penghapus gap. STOP yang sah tetap dapat diproses ketika gap ada selama jam dan penyimpanan dapat memvalidasi pesan. Pesan kedaluwarsa atau waktu tidak tepercaya tidak menghasilkan resi baru.
 
 [Ledger](../D07/core.mjs) memakai satu antrean per instans Guardian bersama, meliputi satu operasi primer sampai pembuktian niat, CAS dan konfirmasi. admit ikut antrean dan tetap menghitung setiap kedatangan. Pemilik aktif dipilih pada state terbaru. Pemanggil lain dapat keluar IDLE. Transport, verifikasi pesan dan STOP tidak memegang antrean. Ganti instans saat ada transisi tertunda, konfirmasi tidak cocok, pembacaan gagal atau pending tak selesai berarti tahan. Pemanggil lama tidak boleh melanjutkan hak kirim melalui instans baru. Jaminan model memerlukan semua port memakai satu penjaga dan satu penulis. Dua instans independen memerlukan bukti isolasi platform sebelum aktivasi.
+
+## FIX-005 · Finalisasi dan bukti sesudah CUT
+
+Jam pilot harus berupa integer ms UTC nonnegatif yang dapat direpresentasikan pada sumbu waktu ECMAScript. Kegagalan membaca jam atau kemunduran saat tick menahan akses. finalize mengambil satu sampel untuk pemeriksaan akhir dan penyelesaian, menolak jam tidak sah, jam tidak tepercaya dan waktu sebelum akhir. Pengulangan tidak mengubah pilot COMPLETED. STOP tetap memutus tanpa menunggu penetapan MISSED. Validasi waktu pesan bertanda tangan tetap berlaku.
+
+Sesudah CUT, currentReport tidak memberikan angka kredit. Jalur administratif lokal historicalReport memakai satu pembacaan first-primary dan pemeriksaan jurnal khusus baca. Wajib ada CUT yang sesuai run, target terikat, generasi, revisi dan digest cocok, tanpa gap atau pending. Waktu laporan tidak boleh mendahului cutAt. Laporan HISTORICAL memisahkan pilotAtCut dari status terminal STOPPED. Pembacaan tidak mengeluarkan izin, menyentuh penyedia atau mengubah jam jurnal sehat. Kegagalan baca primer tetap dapat mengunci melalui jalur keselamatan. Tick usang yang sudah melihat CUT tidak memulai pemulihan. Status CUT tidak membuktikan drain atau pencabutan penyedia.
+
+Pertentangan final menahan akses dan tidak dapat dihapus melalui resume biasa. Saldo berubah atau riwayat belum lengkap tetap memerlukan rekonsiliasi veto, tanpa vonis pembatalan reward lama. Tidak ada pembersihan riwayat otomatis.

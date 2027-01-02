@@ -1,6 +1,6 @@
 # D07 · Serah terima untuk auditor dan eksekutor
 
-**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-005-4C91.** Bagian FIX-005 dan [laporan](../ops/D07-PROD-FIX-005.md) memuat kontrak yang berlaku. Bagian PD8, FIX-003 dan FIX-004 adalah riwayat. MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
@@ -104,3 +104,7 @@ Mulai dari [NEXT_ACTION](../ops/NEXT_ACTION.md), [hasil](../ops/D07-PROD-FIX-003
 ## FIX-004 · Audit ulang
 
 Baca [laporan RF](../ops/D07-PROD-FIX-004.md), [indeks](../ops/EVIDENCE_INDEX.tsv) dan [checkpoint](../ops/NEXT_ACTION.md). Bandingkan RED RF1 dengan RF6 dari checkout terpisah. Verifikasi manifest, reproduksi S13, P10 dan P13, dua pemanggil dengan satu Guardian, restart di tengah sync dan meter SQLite dengan jam maju. Uji pula keterlambatan penyimpanan setelah penerimaan halaman, pemulihan VOID tanpa refund dan laporan tanpa saksi. Catat setiap selisih pertama. Hasil OFF lokal tidak mengizinkan aktivasi atau merge. Keputusan akhir ada pada Dev Lead dan Owner.
+
+## FIX-005 · Pemeriksaan independen berikutnya
+
+Bekukan kandidat FI6 dan gunakan [laporan](../ops/D07-PROD-FIX-005.md). Ulangi RED di FI1, GREEN dan meter pada FI6 dari checkout terpisah. Prioritaskan P06, P12, waktu H6–H8, koreksi lintas hari, ketidaklengkapan histori, perbedaan saldo, arsip pasca-CUT dan proyeksi M11. Jangan memakai hasil emulator sebagai izin produksi.

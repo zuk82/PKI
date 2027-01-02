@@ -1,6 +1,6 @@
 # MUSE D07 · Rancangan integrasi operasional
 
-**D07-FIX-004-8E42.** Gunakan bagian FIX-004 dan [laporan eksekusi](../ops/D07-PROD-FIX-004.md) untuk kandidat ini. Angka dan prosedur sebelumnya merekam PD8 dan FIX-003. D07 MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+**D07-FIX-005-4C91.** Bagian FIX-005 dan [laporan](../ops/D07-PROD-FIX-005.md) memuat kontrak yang berlaku. Bagian PD8, FIX-003 dan FIX-004 adalah riwayat. MODE=OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
 
 WO-PKI-D07-PROD-DESIGN-002 · D07-PROD-REV-2B73 · 2 Januari 2027 UTC
 
@@ -108,3 +108,26 @@ Bila GET R masih DEBIT milik invokasi aktif, tanpa bukti paparan, nonce, otorisa
 [report](../D07/evidence.mjs) adalah proyeksi lokal, freshness NOT_VERIFIED. verifiedPoints di sini menghitung dukungan internal snapshot saja. Proyeksi memeriksa identitas, urutan dan waktu akses B/R, POST, kunci, kuota, saldo, transaksi, anchor serta efek. Bukti bertentangan tidak memberikan poin. Riwayat M11 dapat menampilkan points observasional terpisah. Snapshot lama tanpa bukti baru tidak otomatis ditingkatkan.
 
 Untuk CONTRACT, host tepercaya memanggil currentReport dengan port ledger terikat, jam tepercaya dan fakta bantuan yang telah diautentikasi. Baca first-primary, hitung digest isi dan cocokkan generation serta revision ke jurnal pada giliran yang sama. Hanya hasil GUARDED_PRIMARY dengan freshness AT_READ membuktikan keadaan saat pembacaan itu. Tidak berlaku sebagai otorisasi I/O berikutnya. Tanpa saksi, saat ada gap, pending, cut, selisih jurnal, kegagalan baca atau bukti positif yang tidak dapat divalidasi, hasil NOT_VERIFIED dan nol poin terverifikasi. Tidak ada klaim kesegaran produksi atau pembuktian arsip sesudah STOP.
+
+## FIX-005 · Kontrak angka dan waktu
+
+[Adaptor](../D07/baseline.mjs) memeriksa badan mentah sebelum mempercayai hasil Number. Sesudah pemeriksaan ukuran, kedalaman dan kunci ganda, reviver membandingkan sumber setiap token numerik dengan bentuk desimal kanonis integer aman 0–9007199254740991. Berlaku untuk seluruh angka respons, termasuk version, credits, amount, balance, balance_after, time dan period. Tolak tanda negatif termasuk -0, pecahan, eksponen termasuk yang setara, underflow dan nilai di luar jangkauan. String diproses sebagai string. Bila context.source tidak tersedia, tolak angka. Input yang telah dinormalisasi di luar adaptor, termasuk fakta C1, memerlukan validasi sumber di sisi pengimpor. Ledger dan jurnal hanya menerima serialisasi JSON kanonis penulis internal untuk mencegah perubahan data mentah tersembunyi di balik digest hasil parsing.
+
+### Kalender bersyarat
+
+[Admission](../D07/calendar.mjs) menerima batas eksplisit calendar.recordingLag, maksimum selisih timestamp transaksi dan sent dalam ms pada sumbu waktu kontrak. finalDelay adalah waktu tunggu finalitas sejak POST, termasuk pencatatan. CONTRACT mengasumsikan hasil final tersedia pada R pertama sehingga 0 ≤ recordingLag ≤ finalDelay. Tidak ada batas riil penyedia yang diasumsikan. Tanpa bukti, START tetap BLOCK. Profil sintetik M11 dan check historis memakai nol secara default.
+
+- Untuk slot S, tetapkan P = S + batas Worker + transit + galat + 120.000 ms.
+- Jadwalkan verifikasi sejak P + finalDelay. Jaga slot POST berikutnya sejak P + recordingLag + interval. Kedua jeda berjalan dari acuan yang sama. Interval sekurangnya 1.445 menit.
+- Runtime tetap menghormati waktu transaksi aktual dan galat jam. Bila waktu tercatat melewati batas yang dinyatakan, laporan mencatat recordingExceeded dan calendarEvidence EXCEEDED. Klaim pencapaian tujuh hari gugur. Reward sah yang benar-benar ditemukan tetap tercatat. Tidak ada percepatan, perpanjangan H8 atau pengulangan POST.
+- Pada fixture 250.000 ms Worker, 50.000 transit, galat nol, finalDelay 60 menit, tanpa kehilangan slot, batas 33 menit membuat pergeseran harian maksimum 45 menit. Tambah 1 ms memerlukan langkah grid berikutnya, H7 gagal. Pada 60 menit H6 gagal. Ini berlaku untuk profil tersebut saja.
+
+### Laporan dan perubahan kepercayaan
+
+[Mesin](../D07/pilot.mjs) menyimpan observasi baru bersama segel akses dan veto dalam CAS yang sama. Riwayat tetap diperiksa lintas halaman. Setiap transaksi lama yang tampak berubah memiliki temuan CHANGED bila awalan final. Hanya ekor lengkap dan final dapat menghasilkan MISSING_FINAL untuk ID yang tidak ditemukan. Kedua kondisi membuat proyeksi hari terkait REVIEW tanpa kredit. INCOMPLETE menandai riwayat terbatas atau nonfinal yang tidak cukup untuk menyatakan pembatalan. BALANCE_CHANGE mencatat perbedaan saldo, termasuk kemungkinan penggunaan sah yang alasannya tidak diketahui. Timeout tidak membuat bukti pembatalan. Koreksi resmi menyimpan hasil dan poin sebelumnya. ID tetap dikonsumsi. Batas tujuh tugas membatasi ukuran daftar temuan per akses.
+
+[Laporan](../D07/evidence.mjs) membedakan historicalResult dan recordedPoints dari result dan verifiedPoints tiap hari. recheck memuat alasan, ID, nomor urut dan waktu pengamatan. observedAt berasal dari halaman transaksi, balanceAt dari saldo R. lastBalance adalah saldo terakhir yang berhasil diterima termasuk nilai nol. lastHistoryAt menandai penerimaan riwayat terakhir, termasuk halaman yang tidak lengkap. Nilai kosong tidak diisi dengan saldo rencana.
+
+- report memproyeksikan snapshot. currentReport memeriksa primer terikat. AT_READ hanya menyatakan kesegaran pembacaan ledger. providerFreshness tetap NOT_VERIFIED.
+- points hanya alias verifiedPoints. M11_PROJECTION memisahkan jumlah limited simulasi di projectedPoints. CONTRACT tidak memiliki proyeksi ini. Limited selalu REVIEW, nol kredit dan tidak masuk keberhasilan.
+- Bila sumber tepercaya tidak tersedia, poin bernilai null disertai NOT_VERIFIED. Nol menunjukkan tidak ada kredit yang didukung oleh laporan yang dapat dinilai. Nol kredit tidak menyatakan saldo nol. historicalReport menangani CUT secara terpisah.
