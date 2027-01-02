@@ -22,3 +22,7 @@ Checkout terpisah dari remote, status bersih. Manifest D07 13/13 sesuai. Suite 4
 HEAD remote awal M5 2e6fbfa71d27cd6f290a4c12468f0ae80e137a66. D07 identik dengan 4299ee10218272688133168f961480c97f5ca62a. Pedoman 3d9dc04f311ed2852c5e5f1cc5ab157d81aa8271. Laporan Dev Lead SHA-256 9ac4be8082f923efd41939bfb46661456a5c98ece543ceb8dd15428410b7eb1d sesuai manifest. D07 belum didukung Actions. Semua hasil LOCAL_ONLY, CI NOT_EXECUTED, tanpa run/attempt.
 
 Pada checkout 4299ee1 dengan tambahan fix.test.mjs, 50 gagal sesuai reproduksi dan 40 kontrol lulus. SQLite dan D1 masing-masing gagal 11, 4, 5, 2, 3 kasus berturut-turut untuk DL-01–05. Kegagalan pertama GET identitas tetap dikirim ketika kontrol kedaluwarsa. M6 hanya menambah regresi dan alat ukur pada D07, belum memperbaiki mesin. Berikutnya perbaiki lima temuan dan ulangi tes identik. D07 OFF dan D06 BLOCK.
+
+## M7 · D07-FIX-8B42 · GREEN
+
+M6 remote 55ebe54a1e9c39a6c08f43159459d55254f00a2f. pilot.mjs memeriksa primer dan satu snapshot sebelum transport, mengikat waktu tunggu persisten dan memisahkan debit dari waktu kirim. baseline.mjs membandingkan bukti acuan, pilot menggabungkan finalitas seluruh halaman. evidence.mjs menyimpan fakta impor opsional dan memisahkan observasi saldo dari atribusi. Regresi M6 identik lulus 90/90, 49 tes semula lulus tanpa perubahan. Berikutnya batas waktu dan konfirmasi hilang, pengukuran lokal, pengulangan suite serta checkout remote. LOCAL_ONLY. D07 OFF, D06 BLOCK.

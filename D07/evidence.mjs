@@ -1,5 +1,5 @@
 // Only sanitized, already authenticated synthetic facts enter this module.
-import {DAY} from './baseline.mjs'
+import {DAY,validate} from './baseline.mjs'
 import {fence} from './core.mjs'
 
 export async function importC1(store,fact) {
@@ -13,6 +13,16 @@ export async function importC1(store,fact) {
     (fact.outcome==='MATCH'&&!fact.anchor)) return 'BLOCK'
   const {subject,digest,last,balance,anchor,outcome}=fact
   const legacy={subject,digest,last,balance,anchor,outcome}
+  if(fact.anchorFact!==undefined) {
+    try {
+      const [row]=validate('history',JSON.stringify({subject,version:1,more:false,final:true,
+        rows:[fact.anchorFact]}),subject).rows
+      if(row.id!==anchor||row.balance_after!==balance||row.time>last||
+        row.period!==Math.floor(row.time/DAY)*DAY||
+        (outcome==='MATCH' && row.period!==Math.floor(last/DAY)*DAY))return 'BLOCK'
+      legacy.anchorFact=Object.fromEntries(Object.keys(row).sort().map(k=>[k,row[k]]))
+    } catch {return 'BLOCK'}
+  }
   return store.change(s=>{
     if(s.run)return 'BLOCK'
     if(s.legacy){
@@ -63,7 +73,9 @@ export function report(s,now,witness={}){
       }
     }
     results[result]=(results[result]??0)+1
-    return {day:t.day,result,assisted:!!t.assisted}
+    return {day:t.day,result,assisted:!!t.assisted,
+      observedBalance:t.observed??null,observedDelta:t.observed===undefined?null:t.observed-t.before,
+      attribution:['MATCH','RECOVERED'].includes(result)?t.attribution:'NOT_VERIFIED'}
   })
   const access=Object.values(s.access)
   const posts=access.filter(a=>a.op==='checkin').length

@@ -49,10 +49,28 @@ export function validate(op,raw,subject) {
   return v
 }
 // Newest first. A complete tail or a known anchor is mandatory.
-export function delta(rows,anchor,more) {
+const transactionFields=['id','subject','period','kind','amount','balance_after','time','link']
+export function anchorMatches(row,prior) {
+  return transactionFields.every(k=>row[k]===prior[k])
+}
+
+// A minimal C1 import has no exact transaction timestamp or link. Check
+// all available facts, then pin the first complete observation in the ledger.
+export function verifyAnchor(row,s) {
+  if(row.subject!==s.subject || row.balance_after!==s.balance || row.id!==s.anchor ||
+    row.period!==Math.floor(row.time/DAY)*DAY) return false
+  if(s.anchorFact) return anchorMatches(row,s.anchorFact)
+  const c=s.legacy
+  return c?.anchor===row.id && c.balance===row.balance_after && row.time<=c.last &&
+    (c.outcome!=='MATCH'||row.period===Math.floor(c.last/DAY)*DAY)
+}
+export function delta(rows,anchor,more,prior) {
   requireFact(new Set(rows.map(r=>r.id)).size===rows.length)
   const index=rows.findIndex(r=>r.id===anchor)
-  if(index>=0) return rows.slice(0,index)
+  if(index>=0) {
+    requireFact(prior && anchorMatches(rows[index],prior))
+    return rows.slice(0,index)
+  }
   if(more) return null
   requireFact(anchor===null)
   return rows
@@ -63,8 +81,12 @@ export function credit(task,rows,balance,final,now,seen) {
     return task.award===false?'NO_AWARD':'REVIEW'
   }
   const [tx]=rows
-  if(rows.length!==1 || seen.includes(tx.id) || tx.period!==task.day ||
-    tx.time<task.sent || tx.time>now || tx.time>=task.day+DAY ||
+  // The offline clock and provider use the same integer millisecond axis.
+  // Without recorded handoff, only a matching direct link can bridge the gap.
+  const earliest=integer(task.sent)?task.sent:task.authorized
+  if(rows.length!==1 || !integer(earliest) ||
+    (!integer(task.sent) && tx.link!==task.post) || seen.includes(tx.id) || tx.period!==task.day ||
+    tx.time<earliest || tx.time>now || tx.time>=task.day+DAY ||
     task.award===false || balance!==task.before+2 || tx.balance_after!==balance ||
     (tx.link!==null && tx.link!==task.post)) return 'REVIEW'
   if(!final) return 'WAIT'

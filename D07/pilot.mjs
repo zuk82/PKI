@@ -1,5 +1,5 @@
 import {fits,validProof,claim,close,fence} from './core.mjs'
-import {DAY,HOUR,SLOT,validate,delta,credit} from './baseline.mjs'
+import {DAY,HOUR,SLOT,validate,delta,credit,verifyAnchor} from './baseline.mjs'
 
 const dayOf=t=>Math.floor(t/DAY)*DAY
 const safe=n=>Number.isSafeInteger(n)&&n>=0
@@ -46,8 +46,21 @@ function hold(s,why,terminal=false) {
   }
   return fence(s,why,terminal)
 }
-function healthy(s,control,now) {
-  const h=control.status()
+// Seal a conservative upper bound before exposure. Even if the response
+// vanishes, the full authorization + transport window is covered.
+function extendReady(t,a,bound) {
+  check(safe(bound))
+  t.ready=Math.max(t.ready??0,bound)
+  a.notBefore=t.ready
+}
+function validReady(s,t) {
+  const a=s.access[t.post]
+  return a?.op==='checkin' && a.task===t.id && safe(t.debitAt) && safe(a.exposed) &&
+    a.exposed>=t.debitAt && safe(s.finalDelay) && a.delay===s.finalDelay &&
+    safe(t.ready) && t.ready===a.notBefore &&
+    t.ready>=a.exposed+(a.delay?10000+a.delay:0)
+}
+function healthy(s,control,now,h=control.status()) {
   return control.retired(s.run)===false && h.live===true && h.continuous===true && h.capacity===true &&
     h.run===s.run && h.release===s.release && h.subject===s.subject &&
     h.version===s.version && !h.stopped && safe(now) && now<s.end &&
@@ -66,11 +79,11 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
       !safe(plan.last)|| plan.last>=plan.first || !safe(plan.finalDelay)) return 'OFF'
     return store.change(s=>{
       if(s.conflict)return
-      if(s.legacy && (s.legacy.subject!==plan.subject||s.legacy.last!==plan.last||s.legacy.balance!==plan.balance||s.legacy.anchor!==plan.anchor))return
+      if(!s.run && s.legacy && (s.legacy.subject!==plan.subject||s.legacy.last!==plan.last||s.legacy.balance!==plan.balance||s.legacy.anchor!==plan.anchor))return
       if(s.run && (s.subject!==plan.subject || s.end>plan.first || s.pilot!=='COMPLETED' ||
           s.blocks.length || s.effect || s.open || s.retired.includes(plan.run))) return
       const end=plan.first+7*DAY
-      const candidate={...plan,end}
+      const candidate={...plan,end,anchorFact:s.anchorFact??s.legacy?.anchorFact??null}
       if(control.retired(plan.run)!==false || !healthy(candidate,control,clock()) || control.status().expires<end) return
       if(s.run && (plan.archiveConfirmed!==true||s.anchor!==plan.anchor || s.balance!==plan.balance)) return
       Object.assign(s,{...candidate,epoch:(s.epoch??0)+1,pilot:'READY',health:'OK',mandate:'VALID',
@@ -96,7 +109,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
   async function resume(proof) {
     return store.change(s=>{
       const now=clock(), t=pending(s)
-      if(s.pilot!=='PAUSED'||s.blocks.includes('STOP')||s.effect&&!t ||
+      if((t&&!validReady(s,t)) || !safe(s.wait) || s.pilot!=='PAUSED'||s.blocks.includes('STOP')||s.effect&&!t ||
         proof?.authenticated!==true||proof.subject!==s.subject||proof.release!==s.release||proof.version!==s.version||proof.owner!==true||proof.review!==true||proof.run!==s.run||proof.epoch!==s.epoch||
         proof.official!==true||proof.drained!==true||proof.coverage!==true||
         proof.expires<=now||!safe(proof.expires)||!safe(proof.wait)||
@@ -127,7 +140,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
     if(release?.mode!=='SYNTHETIC'||!safe(began)||!safe(release.first)||
        day<release.first||day>=release.first+7*DAY) return 'OFF'
     const owner=crypto.randomUUID()
-    let job
+    let job,handoff
     try {
       const ordinal=await store.admit(day,release)
       if(!safe(ordinal)||!ordinal){control.cut(release.run);return 'HELD'}
@@ -150,6 +163,9 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           s.wait=Math.max(s.wait,s.lease+SLOT)
           return deny('ORPHAN')
         }
+        const outstanding=pending(s)
+        if(!safe(s.wait)||!safe(s.finalDelay)||(!s.owner&&outstanding&&!validReady(s,outstanding)))
+          return deny('INVALID_WAIT')
         settle(s,began)
         const idle={exit:'IDLE'}
         if(s.owner||!['READY','ACTIVE'].includes(s.pilot)||s.mandate!=='VALID'||
@@ -171,18 +187,22 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         s.lease=began+180000
         s.pilot='ACTIVE'
         if(!r)t.phase='WAITING'
-        return {id:t.id,r:!!r,finalDelay:s.finalDelay,epoch:s.epoch,version:s.version,pages:s.pages,
+        return {id:t.id,run:s.run,release:s.release,r:!!r,finalDelay:s.finalDelay,epoch:s.epoch,version:s.version,pages:s.pages,
           anchor:s.anchor,balance:s.balance,subject:s.subject}
       })
       if(!job||job.exit) return job?.exit??'OFF'
       const get=s=>s.tasks.find(t=>t.id===job.id)
       let identity=null,phase=job.r?'R':'B',first=true
       const end=()=>Math.min(began+120000,slot+SLOT,day+(phase==='R'?11:10)*HOUR)
-      function guard(s,remaining=10000) {
-        const now=clock()
+      function guard(s,remaining=10000,now=clock(),h={...control.status()}) {
+        check(s.run===job.run && s.subject===job.subject && s.release===job.release &&
+          s.release===release.release && s.version===job.version && now<s.lease &&
+          s.finalDelay===job.finalDelay && safe(s.wait) && now>=s.wait &&
+          safe(s.daily[day].n) && s.daily[day].n>=ordinal)
+        if(phase==='R')check(validReady(s,get(s)) && now>=get(s).ready && s.effect===job.id)
         check(s.run===release.run && s.mandate==='VALID' && s.owner===owner && s.epoch===job.epoch && s.pilot==='ACTIVE' &&
-          healthy(s,control,now) && s.daily[day].n+control.status().missing<56 &&
-          now>=began && now+remaining<Math.min(end(),s.until??s.end,control.status().expires) &&
+          healthy(s,control,now,h) && s.daily[day].n+h.missing<56 &&
+          now>=began && now+remaining<Math.min(end(),s.until??s.end,h.expires,s.lease,s.end) &&
           (identity===null || now+remaining<=identity+90000))
       }
       async function access(op,page=0,finish=()=>{}) {
@@ -204,8 +224,8 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             n.p++
             t.post=key
             t.reserve=6
-            t.sent=clock()
-            s.last=t.sent+10000
+            t.debitAt=clock()
+            s.last=t.debitAt+10000
           } else {
             check(n.g<12&&totals(s)<84)
             if(phase==='R'){
@@ -218,6 +238,11 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           }
           s.open=key
           s.access[key]={op,page,task:t.id,day,owner,epoch:s.epoch,seq:++s.seq,state:'DEBIT'}
+          if(post) {
+            const a=s.access[key]
+            a.delay=s.finalDelay
+            extendReady(t,a,t.debitAt+(a.delay?10000+a.delay:0))
+          }
           return true
         })
         first=false
@@ -228,9 +253,19 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           const a=s.access[key]
           check(s.open===key&&a.state===from&&!a.consumed)
           if(post)check(s.effect===job.id && get(s).post===key)
-          if(op==='checkin' && next==='EXPOSED') s.last=clock()+10000
-          if(next==='EXPOSED') {a.state=next;a.exposed=clock()}
-          else {a.consumed=true;a.authorized=clock();a.nonce=request.nonce}
+          if(next==='EXPOSED') {
+            a.state=next
+            a.exposed=clock()
+            if(post){
+              s.last=a.exposed+10000
+              extendReady(get(s),a,a.exposed+(a.delay?10000+a.delay:0))
+            }
+          } else {
+            a.consumed=true
+            a.authorized=clock()
+            a.nonce=request.nonce
+            if(post)get(s).authorized=a.authorized
+          }
           return true
         })
         await transition('DEBIT','EXPOSED')
@@ -241,18 +276,29 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         await hook('AUTHORIZED',op,key)
         await transition('EXPOSED','CONSUMED')
         await hook('CONFIRMED',op,key)
-        const at=clock()
-        check(at>=start && at-start+450<=2000 && proof.expires>at+8000 &&
-          control.status().live===true && control.status().stopped===false && control.status().safeClock===true &&
-          control.status().continuous===true && control.status().capacity===true &&
-          control.status().version===job.version)
+        // Read the latest primary after consumption, including concurrent
+        // arrivals. From the last control snapshot to respond there is no await.
+        const {state:current}=await store.read()
+        const a=current.access[key]
+        check(current.open===key && a.state==='EXPOSED' && a.consumed===true &&
+          a.owner===owner && a.task===job.id && a.op===op && a.page===page &&
+          a.epoch===job.epoch && a.nonce===request.nonce && !current.blocks.length)
+        if(post)check(current.effect===job.id && get(current).post===key &&
+          validReady(current,get(current)) && current.health==='OK')
+        const message=Object.freeze({op,page,key,day,task:job.id,phase})
         let timer
         const timeout=new Promise((_,reject)=>{
           timer=setTimeout(()=>reject(Error('TIMEOUT')),8000)
         })
-        let response
+        let response,at
         try {
-          response=await Promise.race([respond(Object.freeze({op,page,key,day,task:job.id,phase})),timeout])
+          const snapshot={...control.status()}
+          at=clock()
+          guard(current,8000,at,snapshot)
+          check(safe(start) && at>=a.authorized && a.authorized>=a.exposed && a.exposed>=start &&
+            at-start+450<=2000 && validProof(proof,request,at,at+8000))
+          if(post)handoff={key,at}
+          response=await Promise.race([respond(message),timeout])
         } finally { clearTimeout(timer) }
         const received=clock()
         check(received>=at && received-at<=8000)
@@ -269,12 +315,12 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           a.state='SEALED'
           a.status=response.status
           a.at=received
-          if(post){t.sent=at;s.last=at}
+          if(post){t.sent=at;s.last=at;extendReady(t,a,clock()+s.finalDelay)}
           s.open=null
           if(retry){
             const delay=(phase==='R'?t.round:t.b)>1&&!post?2*SLOT:SLOT
             s.wait=Math.max(s.wait,clock()+Math.max(delay,response.delay))
-            if(post){t.attempt='UNCERTAIN';t.ready=Math.max(s.wait,clock()+s.finalDelay)}
+            if(post){t.attempt='UNCERTAIN';extendReady(t,a,s.wait)}
             else if(phase==='B')t.phase='DEFERRED'
             s.health='DEGRADED'
             s.owner=null
@@ -291,13 +337,20 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           if(!await access('identity'))return false
           identity=sampled
         }
-        let rows=[],changes,final
+        let rows=[],changes,final=true,prior
         for(let i=1;i<=job.pages;i++){
-          const page=await access('history',i)
+          const page=await access('history',i,(s,t,data)=>{
+            const row=data.rows.find(r=>r.id===job.anchor)
+            if(row){
+              check(verifyAnchor(row,s),'ANCHOR')
+              s.anchorFact??=row
+              prior=s.anchorFact
+            }
+          })
           if(!page)return false
           rows.push(...page.rows)
-          final=page.final
-          changes=delta(rows,job.anchor,page.more)
+          final=final && page.final
+          changes=delta(rows,job.anchor,page.more,prior)
           if(changes!==null)break
         }
         check(changes!==null)
@@ -308,6 +361,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             t.phase='ELIGIBLE'
             s.health='OK'
           } else {
+            t.observed=v.balance
             const outcome=credit(t,changes,v.balance,final,clock(),s.seen)
             s.owner=null
             if(outcome==='WAIT'){
@@ -320,6 +374,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
             if(t.tx){
               s.seen.push(t.tx)
               s.anchor=t.tx
+              s.anchorFact=changes[0]
               s.balance=v.balance
               s.last=Math.max(s.last,changes[0].time)
               if(t.attribution!=='limited')s.effect=null
@@ -334,7 +389,6 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
         if(!await access('checkin',0,(s,t,data)=>{
           t.attempt='ACK'
           t.award=data.awarded
-          t.ready=clock()+s.finalDelay
           if(s.finalDelay)s.owner=null
         }))return 'DEFERRED'
         if(job.finalDelay)return 'DEFERRED'
@@ -343,16 +397,19 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
       }
       await sweep()
       return 'PROCESSED'
-    } catch {
+    } catch (error) {
       if(!job)control.cut(release.run)
       try {
         await store.change(s=>{
           if(s.run!==release.run||s.owner!==owner)return
           if(control.status().stopped)return hold(s,'STOP',true)
           const t=s.tasks.find(t=>t.id===job.id)
+          // Preserve actual call time if this owner survives a response
+          // fault. A true crash may leave only the authorization lower bound.
+          if(handoff && t?.post===handoff.key && s.open===handoff.key)t.sent=handoff.at
           if(t && t.attempt==='NONE' && t.b) s.wait=Math.max(s.wait,clock()+(t.b===1?SLOT:2*SLOT))
           if(t && t.round) s.wait=Math.max(s.wait,clock()+(t.round===1?SLOT:2*SLOT))
-          return hold(s,'UNCERTAIN')
+          return hold(s,error?.message==='ANCHOR'?'ANCHOR':'UNCERTAIN')
         })
       } catch { control.cut(release.run) }
       return 'HELD'
