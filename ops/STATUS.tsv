@@ -32,3 +32,4 @@ D07	OFF	RF1 Verifikasi PF7 dan RED RA01–08	ikat waktu bukti dan laporan, perba
 D07	OFF	RF2 RA01–05 koreksi P0 dan P1	serialisasi transaksi pendek, verifikasi minimum envelope dan perbaiki jejak simulasi
 D07	OFF	RF3 RA06–08 konkurensi, kapasitas dan jejak	perluas pengukuran DO, hitung ulang anggaran dan uji regresi
 D07	OFF	RF4 Regresi dan metering Guardian lokal	Audit silang RA01–08, perketat penguncian dan bukti jika perlu
+D07	OFF	RF5 Audit mandiri, penguncian dan konsistensi bukti	Bekukan dokumentasi, matriks, bukti dan manifest kandidat

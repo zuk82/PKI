@@ -290,7 +290,7 @@ export function simulator(store,control,clock,respond,hook=()=>{}) {
           if(from==='DEBIT' && phase==='R' && !post && identity!==null &&
              !fitsIdentity(now,1) && get(s).attempt==='ACK'){
             guard(s,0,now,{...control.status()},identity)
-            check(a.exposed===undefined && a.authorized===undefined && a.sent===undefined)
+            check(['exposed','authorized','nonce','sent','at','status'].every(field=>a[field]===undefined))
             a.state='VOID'
             s.open=null
             defer(s,get(s),now)

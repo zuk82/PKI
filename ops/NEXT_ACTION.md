@@ -174,3 +174,9 @@ Berikutnya — perluas pengukuran DO, hitung ulang anggaran dan uji regresi. LOC
 Induk 289b974e66f5962c5fec14c991838dcd82b97cb1. 320/320 D07, 140/140 baseline, D05, D1, SQLite objek tujuh hari, kalender dan anggaran PASS. Dua halaman 360/69 normal, 666/222 stres, 693/231 pasangan. Pembaca tabel historis semula ikut membaca baris 76 terbaru, sekarang lingkup terpisah. Stres 77 RPC menyisakan 53.088 tulis gabungan.
 
 Berikutnya — Audit silang RA01–08, perketat penguncian dan bukti jika perlu. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.
+
+## RF5 · D07-FIX-004-8E42 · Audit mandiri, penguncian dan konsistensi bukti
+
+Induk 21cae6393a64fd2152dc5090a89a03c318db3a51. Tambahan RED pada RF4 untuk saldo, baca+tulis gagal lalu pulih dan restart di tengah admit. Respons identitas 401 juga lolos proyeksi. Periksa rantai B/R dan agregat, ulangi latch bila penyimpanan kembali, ikat pemilik Guardian saat await. 324/324 D07 PASS, termasuk kombinasi VOID, restart, STOP. Berkas tes RF1 identik diulang 17/17 PASS.
+
+Berikutnya — Bekukan dokumentasi, matriks, bukti dan manifest kandidat. LOCAL_ONLY, CI NOT_EXECUTED tanpa run/attempt. D07 OFF, D06 dan G1/G6 BLOCK, C1 NOT_VERIFIED.

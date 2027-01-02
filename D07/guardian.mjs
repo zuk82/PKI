@@ -62,22 +62,37 @@ const stamp=s=>id(s?.generation)&&number(s.revision)&&typeof s.digest==='string'
 const same=(a,b)=>stamp(b)&&a.generation===b.generation&&a.revision===b.revision&&a.digest===b.digest
 
 export function guardian(db,key,clock,binding){
-  let blocked=false
-  function read(){
+  let blocked=false, unsaved=null
+  function snapshot(){
     const s=db.read()
     if(s.target!==binding.target||s.run!==binding.run)throw Error('journal target')
+    return s
+  }
+  function read(){
+    const s=snapshot()
+    // A failed latch is only volatile. Reassert it on the first usable
+    // snapshot, before either the business or control path may continue.
+    if(unsaved){
+      if(!s.gap){
+        s.gap=unsaved
+        db.write(s)
+      }
+      unsaved=null
+    }
     return s
   }
   // A detectable break is sticky. Reconciliation/retirement is out of band.
   function interrupt(reason){
     blocked=true
+    unsaved??=reason
     try{
-      if(db.latch)db.latch(reason)
+      if(db.latch)db.latch(unsaved)
       else {
-        const s=read()
-        s.gap??=reason
+        const s=snapshot()
+        s.gap??=unsaved
         db.write(s)
       }
+      unsaved=null
     }catch{/* no durable claim when storage is unavailable */}
     return false
   }
@@ -211,12 +226,25 @@ export function witness(getGuard,generation){
     const digest=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
     return {generation,revision:row.version,digest}
   }
+  function pinned(owner){
+    if(getGuard()!==owner){
+      getGuard().interrupt('RESTART')
+      throw Error('retired guardian')
+    }
+  }
+  async function apply(method,row){
+    const owner=getGuard(), stamp=await view(row)
+    pinned(owner)
+    const result=await owner[method](stamp)
+    pinned(owner)
+    return result
+  }
   return {view,
     serial(fn){
       const owner=getGuard()
-      return owner.serial(()=>{
-        if(getGuard()!==owner)throw Error('retired guardian')
-        return fn()
+      return owner.serial(async()=>{
+        pinned(owner)
+        try{return await fn()}finally{pinned(owner)}
       })
     },
     fault:()=>getGuard().interrupt('PRIMARY'),
@@ -225,9 +253,9 @@ export function witness(getGuard,generation){
       if(!getGuard().reconcile(stamp))throw Error('unverified ledger')
       return project(row.state,stamp)
     },
-    check:async row=>getGuard().reconcile(await view(row)),
-    begin:async row=>getGuard().begin(await view(row)),
-    confirm:async row=>getGuard().confirm(await view(row))}
+    check:row=>apply('reconcile',row),
+    begin:row=>apply('begin',row),
+    confirm:row=>apply('confirm',row)}
 }
 
 // Owner-side projection from authenticated, normalized evidence only.

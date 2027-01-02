@@ -310,3 +310,85 @@ test('RA07 reject missing reserves and shared headroom below one unit',async()=>
     assert.equal(await x.start(),'READY')
   }
 })
+
+test('audit RA05 reject conflicting totals, keys, chronology and active effect',async()=>{
+  const x=contractFixture()
+  await x.start()
+  await x.tick(slot)
+  const good=await x.read()
+  for(const change of [
+    s=>s.balance++,s=>s.anchor=null,s=>s.anchorFact.time++,s=>s.last--,
+    s=>s.effect=s.tasks[0].id,s=>s.open=s.tasks[0].post,
+    s=>s.used.push('day:'+first),s=>s.daily[first].g--,
+    s=>s.access[s.tasks[0].post].seq++,s=>s.seq--,
+    s=>s.access[s.tasks[0].history[0]].at--,
+    s=>s.access[s.tasks[0].balanceKey]=null,
+    s=>s.access[s.tasks[0].beforeKey].nonce=s.access[s.tasks[0].post].nonce,
+    s=>s.access[s.tasks[0].history[0]].day--,
+    s=>s.access[s.tasks[0].post].epoch=s.epoch+1,
+    s=>s.tasks[0].reserve=1,
+    s=>Object.values(s.access).find(a=>a.op==='identity').status=401,
+    s=>Object.values(s.access).find(a=>a.op==='history'&&a.phase==='B').final=false,
+    s=>s.access[s.tasks[0].history[0]].owner='stale'
+  ]){
+    const s=structuredClone(good)
+    change(s)
+    assert.equal(report(s,x.now).verifiedPoints,0,String(change))
+  }
+  assert.equal(report(good,x.now).verifiedPoints,2)
+})
+test('audit RA02 failed read and latch, storage recovers before restart',async()=>{
+  const e=await setup()
+  const {read,latch}=e.j
+  e.j.read=e.j.latch=()=>{throw Error('io')}
+  assert.equal(e.guard.status().continuous,false)
+  Object.assign(e.j,{read,latch})
+  assert.equal(e.guard.status().continuous,false)
+  e.restart()
+  assert.equal(e.guard.status().continuous,false)
+  assert.equal((await e.send('STOP')).status,'CUT_CONFIRMED')
+  await e.x.tick(slot)
+  assert.equal(e.x.calls.length,0)
+})
+test('audit RA06 restart while a guarded admission is pending',async()=>{
+  const e=await setup()
+  let start,release
+  const intent=new Promise(resolve=>{start=resolve})
+  const normal=e.j.sync
+  e.j.sync=()=>new Promise(resolve=>{e.j.sync=normal;release=resolve;start()})
+  const work=e.x.tick(slot)
+  await intent
+  assert.ok(e.j.read().pending)
+  e.restart()
+  release()
+  await work
+  e.restart()
+  assert.equal(e.guard.status().continuous,false)
+  await e.x.tick(slot+SLOT)
+  assert.equal(e.x.calls.length,0)
+  assert.equal((await e.send('STOP')).status,'CUT_CONFIRMED')
+})
+
+test('audit RA04 RA05 deferred R spends VOID, restarts and proves a single reward',async()=>{
+  const e=await setup()
+  e.x.hook=(stage,op)=>{
+    if(stage==='DEBIT'&&op==='history'&&e.x.count('checkin'))e.x.now+=80001
+  }
+  assert.equal(await e.x.tick(slot),'DEFERRED')
+  const pending=await currentReport(e.x.store,e.x.now)
+  assert.equal(pending.verifiedPoints,0)
+  assert.equal(pending.debit.get,4)
+  e.restart()
+  e.x.hook=null
+  e.now=slot+SLOT
+  assert.equal(await e.x.tick(e.now),'PROCESSED')
+  const result=await currentReport(e.x.store,e.now)
+  assert.equal(result.verifiedPoints,2)
+  assert.deepEqual(result.debit,{get:7,post:1})
+  assert.equal(e.x.count('checkin'),1)
+  assert.equal((await e.send('STOP')).status,'CUT_CONFIRMED')
+  e.restart()
+  assert.equal((await currentReport(e.x.store,e.now)).freshness,'NOT_VERIFIED')
+  await e.x.tick(slot+DAY)
+  assert.equal(e.x.count('checkin'),1)
+})
